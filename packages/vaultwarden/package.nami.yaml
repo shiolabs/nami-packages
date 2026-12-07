@@ -1,9 +1,12 @@
-# Vaultwarden, a server for the Bitwarden apps and browser extensions:
-# your passwords, kept on your own computer. List it in system.nami.yaml;
-# its web vault is http://localhost:8222, its data /var/lib/vaultwarden.
+# Vaultwarden: Bitwarden-compatible password server, with the web vault.
 #
-# Only this computer reaches it. Your phone and other computers need it
-# over HTTPS: put it behind Caddy (the caddy folder) with a site such as
+# Sets up (system.nami.yaml):
+#   vaultwarden.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); data in /var/lib/vaultwarden; HTTP on
+#     127.0.0.1:8222; sign-ups open (SIGNUPS_ALLOWED)
+#   + vaultwarden-webvault (served at /)
+#
+# The Bitwarden apps need HTTPS: serve it behind Caddy, for example
 #
 #   /etc/caddy/sites/vault.caddy:
 #     content: |
@@ -12,8 +15,7 @@
 #       }
 #     restarts: caddy.service
 #
-# Anyone who reaches it can make an account. Once yours is made, turn that
-# off from system.nami.yaml:
+# Once your account exists, close sign-ups in system.nami.yaml:
 #
 #   services:
 #     - vaultwarden:

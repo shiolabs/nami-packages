@@ -1,13 +1,13 @@
-# Syncthing keeps folders the same on your computers, directly between
-# them, with no cloud in the middle. List it in your user.nami.yaml and it
-# runs as you, while you're logged in (`loginctl enable-linger` keeps it
-# running when you're not); in system.nami.yaml, it runs for each person.
-# On a Mac it's one of your LaunchAgents, run while you're logged in. Its
-# page, http://localhost:8384, is where you
-# add your other computers and the folders to share.
+# Syncthing: peer-to-peer folder sync.
 #
-# Your other computers reach it on port 22000. On namiOS, let them in
-# from system.nami.yaml (elsewhere, your distribution's firewall):
+# Sets up:
+#   syncthing.service, the package's own unit: in user.nami.yaml a systemd
+#     user unit, enabled for your session (`loginctl enable-linger` keeps it
+#     running when you're logged out); in system.nami.yaml, enabled for each
+#     person (per-person)
+#   Web UI on http://localhost:8384; sync on port 22000
+#
+# To let other computers in through namiOS's firewall, in system.nami.yaml:
 #
 #   files:
 #     /etc/firewall/allow.d/syncthing.conf:

@@ -1,5 +1,9 @@
-# yazi, a fast file manager in the terminal. `y` opens it, and when you
-# quit, your shell is in the folder you were in.
+# yazi: terminal file manager.
+#
+# Sets up (user.nami.yaml):
+#   shell function y for bash, zsh and fish: opens yazi, and cds to its
+#     folder when you quit
+#   ~/.config/yazi/yazi.toml: hidden files off, folders first
 files:
   ~/.config/yazi/yazi.toml:
     mgr:

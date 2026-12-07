@@ -1,8 +1,12 @@
-# Neovim with a small, sane setup: line numbers, the mouse, the system
-# clipboard, search that ignores case until you type a capital, undo that
-# survives closing a file, and Space as the leader key. Your editor
-# everywhere (EDITOR). More goes in ~/.config/nvim/lua, which this
-# leaves alone.
+# Neovim with a small config.
+#
+# Sets up (user.nami.yaml):
+#   ~/.config/nvim/init.lua: leader Space, number, mouse, clipboard
+#     unnamedplus, ignorecase + smartcase, undofile, signcolumn, splits
+#     right/below, 4-space indent, termguicolors, Esc clears search
+#     highlight, yank highlight; then requires lua/user.lua if it exists
+#   EDITOR and VISUAL: nvim
+#   + wl-clipboard (the clipboard on Wayland)
 packages:
   - wl-clipboard     # the clipboard on Wayland
 env:

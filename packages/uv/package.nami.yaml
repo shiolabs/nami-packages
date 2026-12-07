@@ -1,7 +1,8 @@
-# uv, the fast Python package and project manager, from its own release:
-# usually newer than the catalog's. Its ready-made, static programs, uv
-# and uvx, for x86_64 and ARM. To move on, change version: and the two
-# downloads (their sha256 is on the release's page).
+# uv 0.13.13 from its GitHub release: static musl binaries for x86_64 and
+# aarch64.
+#
+# Installs: bin/uv, bin/uvx. Sets up nothing else.
+# To update: change version: and both url:/sha256: (sha256 is on the release page).
 name: uv
 version: 0.13.13
 source:

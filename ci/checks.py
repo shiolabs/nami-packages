@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# A recipe's checks, a line each: name, command and what its output has,
+# A package's checks, a line each: name, command and what its output has,
 # between tabs (newlines and tabs in them turned into spaces).
 # usage: checks.py <checks.nami.yaml> [regex of commands to leave out]
 import re, sys, yaml

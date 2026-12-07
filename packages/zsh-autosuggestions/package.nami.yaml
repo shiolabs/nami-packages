@@ -1,4 +1,7 @@
-# zsh-autosuggestions: zsh suggests the rest of the line from your
-# history, in grey, as you type. → takes it.
+# zsh-autosuggestions: suggests the rest of the line from history as you
+# type; → accepts it.
+#
+# Sets up (user.nami.yaml):
+#   zsh init: sources share/zsh-autosuggestions/zsh-autosuggestions.zsh
 shell:
   zsh: source "$(nami_share zsh-autosuggestions/zsh-autosuggestions.zsh)"

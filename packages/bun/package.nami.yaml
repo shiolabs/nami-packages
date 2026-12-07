@@ -1,8 +1,8 @@
-# Bun, the fast JavaScript runtime, bundler, test runner and package
-# manager, from its own release: usually newer than the catalog's. Its
-# ready-made program, for x86_64 and ARM, pointed at the catalog's
-# libraries. To move on, change version: and the two downloads (their
-# sha256 is on the release's page).
+# Bun 1.4.5 from its GitHub release (bun-linux-x64.zip, bun-linux-aarch64.zip),
+# its ELF patched to the catalog's libraries (autoPatchelfHook).
+#
+# Installs: bin/bun, bin/bunx. Sets up nothing else.
+# To update: change version: and both url:/sha256: (sha256 is on the release page).
 name: bun
 version: 1.4.5
 source:

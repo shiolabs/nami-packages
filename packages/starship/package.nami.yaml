@@ -1,7 +1,10 @@
-# starship, a fast prompt for bash, zsh and fish: the folder, the git
-# branch and its state, the version of the language you're in, and how
-# long a slow command took. Its settings: ~/.config/starship.toml
-# (https://starship.rs/config).
+# starship: shell prompt.
+#
+# Sets up (user.nami.yaml):
+#   shell init for bash, zsh and fish
+#   ~/.config/starship.toml: add_newline off, command_timeout 1000 ms,
+#     ❯ prompt character (green, red after an error), cmd_duration from 2 s
+#   Settings: https://starship.rs/config
 files:
   ~/.config/starship.toml:
     add_newline: false

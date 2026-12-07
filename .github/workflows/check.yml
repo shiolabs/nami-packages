@@ -1,9 +1,9 @@
-# Each recipe, on GitHub's runners, on each push and pull request and once
+# Each package, on GitHub's runners, on each push and pull request and once
 # a week (a new catalog can break one): nami installs it as its README
 # says, and its checks.nami.yaml must pass.
-#   Linux (Ubuntu 24.04, x86_64 and ARM): every recipe. Services run under
+#   Linux (Ubuntu 24.04, x86_64 and ARM): every package. Services run under
 #   the runner's systemd.
-#   Mac: the recipes that set up a catalog program for you (user), without
+#   Mac: the packages that set up a catalog program for you (user), without
 #   a service. nami doesn't build packages on a Mac, and runs services with
 #   systemd alone so far, so the others are Linux's.
 name: check
@@ -35,10 +35,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        recipe: ${{ fromJSON(needs.list.outputs.all) }}
+        package: ${{ fromJSON(needs.list.outputs.all) }}
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    name: ${{ matrix.recipe }} (${{ matrix.runner }})
+    name: ${{ matrix.package }} (${{ matrix.runner }})
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -49,16 +49,16 @@ jobs:
           # Your own services (systemctl --user) need your session's manager.
           sudo loginctl enable-linger "$USER"
           echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
-      - name: Apply ${{ matrix.recipe }} and run its checks
-        run: ci/check.sh ${{ matrix.recipe }}
+      - name: Apply ${{ matrix.package }} and run its checks
+        run: ci/check.sh ${{ matrix.package }}
   mac:
     needs: list
     strategy:
       fail-fast: false
       matrix:
-        recipe: ${{ fromJSON(needs.list.outputs.mac) }}
+        package: ${{ fromJSON(needs.list.outputs.mac) }}
     runs-on: macos-latest
-    name: ${{ matrix.recipe }} (Mac)
+    name: ${{ matrix.package }} (Mac)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -68,5 +68,5 @@ jobs:
           echo "$(brew --prefix)/opt/coreutils/libexec/gnubin" >> "$GITHUB_PATH"
           python3 -m pip install --break-system-packages -q pyyaml
           curl -fsSL https://namios.dev/install | sh
-      - name: Apply ${{ matrix.recipe }} and run its checks
-        run: $(brew --prefix)/bin/bash ci/check.sh ${{ matrix.recipe }}
+      - name: Apply ${{ matrix.package }} and run its checks
+        run: $(brew --prefix)/bin/bash ci/check.sh ${{ matrix.package }}

@@ -1,7 +1,8 @@
-# Jujutsu (jj), a version control system that works with git repositories,
-# from its own release: usually newer than the catalog's. Its ready-made,
-# static program, for x86_64 and ARM. To move on, change version: and the
-# two downloads (their sha256 is on the release's page).
+# Jujutsu (jj) 0.48.0 from its GitHub release: static musl binaries for
+# x86_64 and aarch64.
+#
+# Installs: bin/jj. Sets up nothing else.
+# To update: change version: and both url:/sha256: (sha256 is on the release page).
 name: jujutsu
 version: 0.48.0
 source:

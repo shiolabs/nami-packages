@@ -1,6 +1,8 @@
-# eza, ls with colours, icons left out: folders first, and ll, la and lt
-# for the long list (with each file's git state), everything, and a
-# tree two levels deep.
+# eza: ls replacement with colours and git status.
+#
+# Sets up (user.nami.yaml):
+#   aliases in bash, zsh and fish: ls (folders first), ll (long, with git
+#   status), la (long, hidden files too), lt (tree, two levels)
 aliases:
   ls: eza --group-directories-first
   ll: eza -l --git --group-directories-first

@@ -1,8 +1,12 @@
-# atuin: your shell history in a database you can search, with each
-# command's folder, exit status and duration. Ctrl+R and Up open it.
-# It stays on this computer unless you log in to sync it
-# (`atuin register` or `atuin login`). Ctrl+R is atuin's, not fzf's,
-# when both are set up.
+# atuin: shell history in a local SQLite database, searchable.
+#
+# Sets up (user.nami.yaml):
+#   shell init for bash (with bash-preexec), zsh and fish: Ctrl+R and Up
+#     open atuin's search (Ctrl+R is atuin's, not fzf's, when both are listed)
+#   ~/.config/atuin/config.toml: update_check off, compact style,
+#     Up searches this session's history
+#   + bash-preexec
+# Nothing leaves the computer unless you run `atuin register` or `atuin login`.
 packages:
   - bash-preexec       # bash's hooks, which atuin needs there
 files:

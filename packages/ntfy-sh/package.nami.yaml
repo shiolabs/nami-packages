@@ -1,18 +1,19 @@
-# ntfy sends notifications to your phone and computer from anything that
-# can make a web request: `curl -d "Backup done" localhost:2586/backups`
-# shows up wherever you've subscribed to "backups". List it in
-# system.nami.yaml; its page is http://localhost:2586.
+# ntfy: push notifications over HTTP (`curl -d "Backup done" localhost:2586/backups`).
 #
-# Only this computer reaches it. For your phone, give it its own address
-# behind Caddy (the caddy folder), and set that in base-url from
-# system.nami.yaml:
+# Sets up (system.nami.yaml):
+#   ntfy.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); message cache and attachments in /var/lib/ntfy
+#   /etc/ntfy/server.yml: HTTP on 127.0.0.1:2586, base-url
+#     http://localhost:2586; the service restarts when it changes
+#
+# For a phone, serve it behind Caddy and set base-url in system.nami.yaml:
 #
 #   services:
 #     - ntfy:
 #         /etc/ntfy/server.yml:
 #           base-url: https://ntfy.example.org
 #
-# Anyone who reaches it may send and subscribe; to limit that, see
+# Anyone who can reach it can publish and subscribe; see
 # https://docs.ntfy.sh/config/#access-control.
 services:
   - ntfy:

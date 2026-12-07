@@ -1,6 +1,9 @@
-# direnv: a folder's .envrc sets its variables when you cd into it, and
-# they go when you leave. A new or changed .envrc waits for
-# `direnv allow`.
+# direnv: loads a folder's .envrc when you cd into it, unloads it when you leave.
+#
+# Sets up (user.nami.yaml):
+#   shell hook for bash, zsh and fish
+#   ~/.config/direnv/direnv.toml: hide_env_diff, warn_timeout = 30s
+# A new or changed .envrc loads only after `direnv allow`.
 files:
   ~/.config/direnv/direnv.toml:
     global:

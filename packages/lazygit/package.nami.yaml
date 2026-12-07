@@ -1,7 +1,9 @@
-# lazygit, git in a terminal window: stage lines, commit, rebase and
-# resolve conflicts with a few keys. Built from its source at its newest
-# release, usually newer than the catalog's: a Go project, so its modules
-# come as its go.sum pins them. To move on: nami recipe update ./lazygit
+# lazygit 0.67.0, built from source (a Go module; dependencies pinned by
+# go.sum; the source's sha256 is in nami.lock).
+#
+# Installs: bin/lazygit. Sets up nothing else.
+# To update: change version:, the url: and the -X main.version flag, and
+# delete nami.lock.
 name: lazygit
 version: 0.67.0
 source:

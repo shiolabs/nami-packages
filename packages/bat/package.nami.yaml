@@ -1,6 +1,8 @@
-# bat, cat with syntax colours, line numbers and git changes; also the
-# pager for man pages (`man ls`, in colour). `bat file` pages a long file;
-# `bat -p` prints it plain.
+# bat: cat with syntax highlighting, line numbers and git changes.
+#
+# Sets up (user.nami.yaml):
+#   MANPAGER: man pages are piped through `bat -l man` (MANROFFOPT=-c)
+#   ~/.config/bat/config: --style=numbers,changes,header, italic text
 env:
   MANPAGER: sh -c 'sed -u -e "s/\x1B\[[0-9;]*m//g; s/.\x08//g" | bat -p -l man'
   MANROFFOPT: -c

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Test one recipe on a computer with nami (GitHub's runners): apply it the
-# way its README says, then run its checks.nami.yaml. A check passes when
+# Test one package on a computer with nami (GitHub's runners): apply it from
+# its folder, then run its checks.nami.yaml. A check passes when
 # a line of its command's output matches its expect: (grep -E).
 #   build, user: in a user.nami.yaml of their own, as you; checks as you.
 #   system: in /etc/nami/system.nami.yaml, with sudo; checks as root.
 # Before 0.24.2, nami set up a package's services and /etc files only on
 # namiOS, and elsewhere installed the program alone. So with such a nami,
-# off namiOS, a system recipe's package.nami.yaml is also listed as a set,
+# off namiOS, a system package's package.nami.yaml is also listed as a set,
 # which applies everywhere: the computer then runs it as namiOS does.
 # usage: ci/check.sh <name> [regex of checks' commands to leave out]
 set -u

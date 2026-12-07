@@ -1,109 +1,57 @@
-# nami recipes
+# nami packages
 
-Recipes for [nami](https://namios.dev): services to run on your own computer, programs set up the way you'd set them up yourself, and programs newer than the catalog's. Each one is a folder with a `package.nami.yaml`, and a `checks.nami.yaml` that CI runs on every change to prove it works.
-
-## Use a recipe
-
-Install one by its address. nami shows what it builds, starts and writes, and asks first:
+Packages for [nami](https://namios.dev): a program, the setup it needs, and checks that CI runs on every change.
 
 ```sh
-nami install github:shiolabs/nami-recipes/packages/zoxide
+nami install github:shiolabs/nami-packages/packages/caddy
 ```
 
-That adds the line to your file, pinned to the commit you saw:
+This adds one line to your file, pinned to the commit you installed:
 
-```yaml file="~/.config/nami/user.nami.yaml"
+```yaml
 packages:
-  - github:shiolabs/nami-recipes/packages/zoxide
+  - github:shiolabs/nami-packages/packages/caddy
 ```
 
-To change a recipe, make your own copy: `nami recipe fork github:shiolabs/nami-recipes/packages/zoxide` puts it in your `packages/` folder and points your file at it. `nami recipe diff zoxide` shows what changed here since.
+Services go in `/etc/nami/system.nami.yaml` (`sudo nami install …`). Everything else goes in your `user.nami.yaml`.
 
-Services go in the computer's file, `/etc/nami/system.nami.yaml`, with `sudo nami install` or `sudo nami apply`. Any setting in a recipe can be changed from your own file, which wins: a service's `env:`, a setting in its config file, a line in a dotfile.
+| Package | What it is | Sets up | Runs on |
+|---|---|---|---|
+| [atuin](packages/atuin) | Shell history in a searchable database | shell init (bash, zsh, fish) · `~/.config/atuin/config.toml` | Linux, Mac |
+| [bat](packages/bat) | cat with syntax highlighting | `MANPAGER`, `MANROFFOPT` · `~/.config/bat/config` | Linux, Mac |
+| [blocky](packages/blocky) | DNS server that blocks ads and trackers | `blocky.service` (system) · `/etc/blocky/config.yml` | Linux |
+| [bun](packages/bun) | JavaScript runtime, 1.4.5 from its release | — | Linux |
+| [caddy](packages/caddy) | Web server with automatic HTTPS | `caddy.service` (system) · `/etc/caddy/Caddyfile` · `/etc/caddy/sites/` | Linux |
+| [delta](packages/delta) | Syntax-highlighting pager for git | `~/.gitconfig`: `core.pager`, `interactive.diffFilter` | Linux, Mac |
+| [direnv](packages/direnv) | Per-folder environment from `.envrc` | shell hook · `~/.config/direnv/direnv.toml` | Linux, Mac |
+| [eza](packages/eza) | ls replacement | aliases `ls`, `ll`, `la`, `lt` | Linux, Mac |
+| [forgejo](packages/forgejo) | Git hosting | `forgejo.service` (system) · `/etc/forgejo/app.ini` · `+ git` | Linux |
+| [fzf](packages/fzf) | Fuzzy finder | shell key bindings · `FZF_*` · `+ fd` | Linux, Mac |
+| [git](packages/git) | git with sensible defaults | `~/.gitconfig` · `~/.config/git/ignore` | Linux, Mac |
+| [jellyfin](packages/jellyfin) | Media server | `jellyfin.service` (system) | Linux |
+| [jujutsu](packages/jujutsu) | jj version control, 0.48.0 from its release | — | Linux |
+| [lazygit](packages/lazygit) | Terminal UI for git, 0.67.0 built from source | — | Linux |
+| [miniflux](packages/miniflux) | Feed reader | `miniflux.service`, `miniflux-db.service` (system) · `+ postgresql` | Linux |
+| [navidrome](packages/navidrome) | Music streaming server | `navidrome.service` (system) · `/etc/navidrome/navidrome.toml` | Linux |
+| [neovim](packages/neovim) | Neovim with a small config | `~/.config/nvim/init.lua` · `EDITOR`, `VISUAL` · `+ wl-clipboard` | Linux, Mac |
+| [nginx](packages/nginx) | Web server | `nginx.service` (system) · `/etc/nginx/nginx.conf` · `/etc/nginx/sites/` | Linux |
+| [ntfy-sh](packages/ntfy-sh) | Push notifications over HTTP | `ntfy.service` (system) · `/etc/ntfy/server.yml` | Linux |
+| [ollama](packages/ollama) | Local LLM server (CPU; GPU variants in the file) | `ollama.service` (system) | Linux |
+| [starship](packages/starship) | Shell prompt | shell init · `~/.config/starship.toml` | Linux, Mac |
+| [syncthing](packages/syncthing) | Peer-to-peer folder sync | `syncthing.service` (user) | Linux |
+| [tmux](packages/tmux) | tmux with sane defaults | `~/.config/tmux/tmux.conf` | Linux, Mac |
+| [uptime-kuma](packages/uptime-kuma) | Uptime monitor | `uptime-kuma.service` (system) | Linux |
+| [uv](packages/uv) | Python package manager, 0.13.13 from its release | — | Linux |
+| [vaultwarden](packages/vaultwarden) | Bitwarden-compatible server | `vaultwarden.service` (system) · `+ vaultwarden-webvault` | Linux |
+| [yazi](packages/yazi) | Terminal file manager | shell function `y` · `~/.config/yazi/yazi.toml` | Linux, Mac |
+| [zoxide](packages/zoxide) | cd that learns (`z`, `zi`) | shell init | Linux, Mac |
+| [zsh-autosuggestions](packages/zsh-autosuggestions) | Suggestions from history as you type | zsh init | Linux, Mac |
+| [zsh-syntax-highlighting](packages/zsh-syntax-highlighting) | Highlights commands as you type | zsh init | Linux, Mac |
 
-```yaml file="/etc/nami/system.nami.yaml"
-packages:
-  - github:shiolabs/nami-recipes/packages/vaultwarden
-services:
-  - vaultwarden:
-      env:
-        SIGNUPS_ALLOWED: "false"
-```
+`+ name` is another package it installs. Each package file says in its comments what it sets up and how to change it.
 
-## Services
+To change one, run `nami package fork github:shiolabs/nami-packages/packages/<name>`. It copies the package into your `packages/` folder.
 
-A recipe's services and `/etc` files are set up on namiOS, on any Linux with systemd (nami 0.24.2 and later), and on a Mac, where launchd runs the services (nami after 0.24.2). Without systemd, nami installs the program alone and says what it left out.
+To add one, open a pull request with a folder in `packages/` that holds a `package.nami.yaml` and a `checks.nami.yaml`.
 
-| Recipe | What it does |
-|---|---|
-| [blocky](packages/blocky) | A DNS server that blocks ads and trackers, its lists in the file |
-| [caddy](packages/caddy) | A web server that gets HTTPS certificates by itself; a file per site |
-| [forgejo](packages/forgejo) | Your own git hosting, with issues, pull requests and SSH |
-| [jellyfin](packages/jellyfin) | Your films, series and music on your TV, phone and browser |
-| [miniflux](packages/miniflux) | A feed reader, with its own PostgreSQL |
-| [navidrome](packages/navidrome) | Your music, streamed to your browser and phone |
-| [nginx](packages/nginx) | The web server, a file per site |
-| [ntfy-sh](packages/ntfy-sh) | Notifications to your phone from anything that can make a web request |
-| [ollama](packages/ollama) | Large language models on this computer, with notes for graphics cards |
-| [syncthing](packages/syncthing) | Your folders kept the same on your computers, for you or for everyone |
-| [uptime-kuma](packages/uptime-kuma) | Watches your sites and services, and tells you when one is down |
-| [vaultwarden](packages/vaultwarden) | A server for the Bitwarden apps: your passwords on your own computer |
-
-## Programs, set up
-
-What a home-manager module does, in a few lines each. List them in your user.nami.yaml.
-
-| Recipe | What it does |
-|---|---|
-| [atuin](packages/atuin) | Your shell history in a database you can search, on Ctrl+R |
-| [bat](packages/bat) | cat with syntax colours, and the pager for man pages |
-| [delta](packages/delta) | git's diffs with syntax colours and line numbers |
-| [direnv](packages/direnv) | A folder's .envrc sets its variables when you cd into it |
-| [eza](packages/eza) | ls with colours and git states; ll, la and lt |
-| [fzf](packages/fzf) | Fuzzy search on Ctrl+R, Ctrl+T and Alt+C, files listed by fd |
-| [git](packages/git) | git with sensible defaults and a global ignore file |
-| [neovim](packages/neovim) | Neovim with a small, sane init.lua, as your editor |
-| [starship](packages/starship) | A fast prompt for bash, zsh and fish |
-| [tmux](packages/tmux) | tmux with the mouse on, true colour and sane splits |
-| [yazi](packages/yazi) | A file manager in the terminal; `y` leaves you where you were |
-| [zoxide](packages/zoxide) | `z proj` goes to the folder you use most that matches |
-| [zsh-autosuggestions](packages/zsh-autosuggestions) | zsh suggests the rest of the line from your history |
-| [zsh-syntax-highlighting](packages/zsh-syntax-highlighting) | zsh colours commands as you type them |
-
-## Newer than the catalog
-
-From the program's own release, for x86_64 and ARM Linux. Each says how to move it to a newer one.
-
-| Recipe | What it does |
-|---|---|
-| [bun](packages/bun) | The JavaScript runtime, bundler and package manager |
-| [jujutsu](packages/jujutsu) | jj, version control that works with git repositories |
-| [lazygit](packages/lazygit) | git in a terminal window, built from its source |
-| [uv](packages/uv) | The Python package and project manager |
-
-## Where they work
-
-| | Linux | Mac |
-|---|---|---|
-| Programs, set up | yes | yes, when the catalog has the program for a Mac |
-| Newer than the catalog | yes | no: nami doesn't build packages on a Mac yet |
-| Services | namiOS; elsewhere the program alone | yes, as launchd jobs (nami after 0.24.2), when the catalog has the program for a Mac |
-
-## Add a recipe
-
-A folder in `packages/` named after the program, with:
-
-- `package.nami.yaml`: what it installs and how it's set up, with a few lines at the top saying what it does and how to use it.
-- `checks.nami.yaml`: how to tell it works. Each check is a command and a regular expression a line of its output must match.
-
-```yaml file="packages/caddy/checks.nami.yaml"
-"Caddy: it answers on localhost":
-  run: for i in $(seq 30); do curl -fsS http://localhost/ && break; sleep 1; done
-  expect: "^Caddy is running"
-```
-
-`ci/check.sh <name>` applies a recipe and runs its checks, as CI does. It changes the computer it runs on, so run it in a virtual machine or a container.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+MIT licence: see [LICENSE](LICENSE).

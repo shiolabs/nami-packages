@@ -1,13 +1,19 @@
-# Forgejo, your own place for git repositories, with issues, pull requests
-# and CI. List it in system.nami.yaml, then open http://localhost:3000:
-# the first account made there is its admin. Repositories go over SSH on
-# port 2222 (Forgejo's own SSH server), as
-# ssh://git@<this computer>:2222/<you>/<repo>.git. All its data is in
-# /var/lib/forgejo.
+# Forgejo: git hosting with issues, pull requests and CI.
 #
-# Its settings are /etc/forgejo/app.ini
-# (https://forgejo.org/docs/latest/admin/config-cheat-sheet/). Change one
-# from system.nami.yaml, as to give it a name others use, behind Caddy:
+# Sets up (system.nami.yaml):
+#   forgejo.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/forgejo (SQLite database,
+#     repositories, LFS); its secrets are generated there on first start
+#   /etc/forgejo/app.ini: HTTP on 127.0.0.1:3000, built-in SSH server on
+#     port 2222 (user git), INSTALL_LOCK; the service restarts when it changes
+#   /etc/firewall/allow.d/forgejo.conf: tcp 2222 (namiOS's firewall)
+#   + git
+#
+# The first account made at http://localhost:3000 is the admin. Clone over
+# SSH as ssh://git@<host>:2222/<owner>/<repo>.git.
+#
+# Any app.ini setting (https://forgejo.org/docs/latest/admin/config-cheat-sheet/)
+# can be changed from system.nami.yaml, for example to serve it behind Caddy:
 #
 #   services:
 #     - forgejo:
@@ -15,9 +21,6 @@
 #           server:
 #             DOMAIN: git.example.org
 #             ROOT_URL: https://git.example.org/
-#
-# The web page is for this computer alone until you do. On namiOS the
-# firewall lets in SSH on port 2222.
 packages:
   - git
 services:

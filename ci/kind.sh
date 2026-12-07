@@ -1,5 +1,5 @@
 #!/bin/sh
-# What a recipe is, for CI: build (it builds a program), system (it runs a
+# What a package is, for CI: build (it builds a program), system (it runs a
 # service for the computer: system.nami.yaml) or user (it sets up a
 # program for you: user.nami.yaml). usage: ci/kind.sh <name>
 f=packages/$1/package.nami.yaml

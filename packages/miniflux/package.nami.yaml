@@ -1,12 +1,17 @@
-# Miniflux, a quiet feed reader: the sites you follow, on one page, in
-# your browser. List it in system.nami.yaml and open
-# http://localhost:8080. It makes its admin account, admin, the first
-# time; the password is in /var/lib/miniflux/admin-password
-# (`sudo cat` it, then change it in Settings).
+# Miniflux: feed reader, with a PostgreSQL database of its own.
 #
-# It keeps its feeds in a PostgreSQL database of its own, which runs
-# beside it (miniflux-db, in /var/lib/miniflux-db). Only this computer
-# reaches it; for others, put it behind Caddy (the caddy folder).
+# Sets up (system.nami.yaml):
+#   miniflux-db.service: systemd system unit, enabled at boot, runs as
+#     nobody (PostgreSQL needs its user in /etc/passwd); data in
+#     /var/lib/miniflux-db, Unix socket only, in /var/run/miniflux-db
+#   miniflux.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); HTTP on 127.0.0.1:8080; waits for the
+#     database, runs migrations, creates the user admin on first start
+#   /var/lib/miniflux/admin-password: admin's generated password (root only)
+#   + postgresql
+#
+# Log in at http://localhost:8080 as admin (`sudo cat` the password file,
+# then change it in Settings). For other computers, serve it behind Caddy.
 packages:
   - postgresql
 services:

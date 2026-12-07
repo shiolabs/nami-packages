@@ -1,7 +1,12 @@
-# fzf, the fuzzy finder, in your shell: Ctrl+R searches your history,
-# Ctrl+T puts a file's path on the line, Alt+C goes into a folder, and
-# `**<Tab>` completes paths. It lists files with fd, which skips what
-# .gitignore does.
+# fzf: fuzzy finder.
+#
+# Sets up (user.nami.yaml):
+#   shell key bindings for bash, zsh and fish: Ctrl+R history, Ctrl+T
+#     file path, Alt+C cd, **<Tab> completion
+#   FZF_DEFAULT_COMMAND, FZF_CTRL_T_COMMAND, FZF_ALT_C_COMMAND: fd, hidden
+#     files included, .git and .gitignore'd files left out
+#   FZF_DEFAULT_OPTS: --height 40% --layout reverse --border
+#   + fd
 packages:
   - fd
 env:

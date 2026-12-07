@@ -1,7 +1,10 @@
-# tmux with sane defaults: the mouse on, windows and panes counted from 1,
-# no wait after Esc (for Neovim), a long scrollback, true colour, and new
-# panes and windows in the folder you're in. Prefix | splits side by
-# side, prefix - one above the other, prefix r reads the settings again.
+# tmux with sane defaults.
+#
+# Sets up (user.nami.yaml):
+#   ~/.config/tmux/tmux.conf: mouse on, windows and panes from 1,
+#     renumber-windows, history-limit 50000, escape-time 10 ms, focus-events,
+#     RGB, vi copy mode; prefix | and - split in the current folder,
+#     prefix c new window there, prefix r reloads the config
 files:
   ~/.config/tmux/tmux.conf: |
     set -g mouse on

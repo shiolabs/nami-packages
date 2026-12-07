@@ -1,6 +1,7 @@
-# zoxide, a cd that learns: `z proj` goes to the folder you use most that
-# matches "proj", `zi` picks one from a list (with fzf, when you have it).
-# Set up in bash, zsh and fish.
+# zoxide: cd that ranks folders by use (`z proj`, `zi` to pick from a list).
+#
+# Sets up (user.nami.yaml):
+#   shell init for bash, zsh and fish (z and zi)
 shell:
   bash: eval "$(zoxide init bash)"
   zsh: eval "$(zoxide init zsh)"
