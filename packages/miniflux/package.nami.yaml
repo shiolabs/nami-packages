@@ -19,22 +19,28 @@ services:
           echo 'CREATE DATABASE miniflux' | postgres --single -D $db postgres >/dev/null
         fi
         chmod 700 $db
-        exec postgres -D $db -k /run/miniflux-db -c listen_addresses= -c unix_socket_permissions=0777
+        exec postgres -D $db -k /var/run/miniflux-db -c listen_addresses= -c unix_socket_permissions=0777
       systemd:
         Service:
           RuntimeDirectory: miniflux-db
           RuntimeDirectoryMode: "0755"
           KillSignal: SIGINT
+      # On a Mac, as nobody: PostgreSQL won't run as root.
+      macos:
+        user: nobody
+        systemd:
+          Service:
+            StateDirectory: miniflux-db
   - miniflux:
       script: |
         # Its database is ready once its socket is there (the first start makes it).
-        for i in $(seq 120); do [ -S /run/miniflux-db/.s.PGSQL.5432 ] && break; sleep 1; done
+        for i in $(seq 120); do [ -S /var/run/miniflux-db/.s.PGSQL.5432 ] && break; sleep 1; done
         pw=/var/lib/miniflux/admin-password
         [ -s $pw ] || (umask 077; head -c 18 /dev/urandom | base64 > $pw)
         export ADMIN_PASSWORD_FILE=$pw
         exec miniflux
       env:
-        DATABASE_URL: host=/run/miniflux-db user=postgres dbname=miniflux sslmode=disable
+        DATABASE_URL: host=/var/run/miniflux-db user=postgres dbname=miniflux sslmode=disable
         LISTEN_ADDR: 127.0.0.1:8080
         BASE_URL: http://localhost:8080/
         RUN_MIGRATIONS: "1"

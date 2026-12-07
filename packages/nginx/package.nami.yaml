@@ -20,6 +20,9 @@ services:
       run: nginx -c /etc/nginx/nginx.conf -e stderr
       after:
         - network-online.target
+      # On a Mac, as nobody (a Mac lets anyone use ports 80 and 443).
+      macos:
+        user: nobody
       systemd:
         Service:
           # Ports 80 and 443, without root.
@@ -30,7 +33,7 @@ services:
           RuntimeDirectory: nginx
       /etc/nginx/nginx.conf: |
         daemon off;
-        pid /run/nginx/nginx.pid;
+        pid /var/run/nginx/nginx.pid;
         error_log stderr;
         events {}
         http {

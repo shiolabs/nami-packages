@@ -32,7 +32,7 @@ services:
 
 ## Services
 
-A recipe's services and `/etc` files are set up on namiOS and on any Linux with systemd (nami 0.24.2 and later). Without systemd, and on a Mac, nami installs the program alone and says what it left out.
+A recipe's services and `/etc` files are set up on namiOS, on any Linux with systemd (nami 0.24.2 and later), and on a Mac, where launchd runs the services (nami after 0.24.2). Without systemd, nami installs the program alone and says what it left out.
 
 | Recipe | What it does |
 |---|---|
@@ -87,7 +87,7 @@ From the program's own release, for x86_64 and ARM Linux. Each says how to move 
 |---|---|---|
 | Programs, set up | yes | yes, when the catalog has the program for a Mac |
 | Newer than the catalog | yes | no: nami doesn't build packages on a Mac yet |
-| Services | namiOS; elsewhere the program alone | no: nami's services need systemd |
+| Services | namiOS; elsewhere the program alone | yes, as launchd jobs (nami after 0.24.2), when the catalog has the program for a Mac |
 
 ## Add a recipe
 
