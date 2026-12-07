@@ -17,6 +17,8 @@
 services:
   - ntfy:
       run: ntfy serve --config /etc/ntfy/server.yml
+      env:
+        HOME: /var/lib/ntfy
       after:
         - network-online.target
       /etc/ntfy/server.yml:

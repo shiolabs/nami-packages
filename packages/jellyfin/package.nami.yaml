@@ -10,6 +10,8 @@
 services:
   - jellyfin:
       run: jellyfin --datadir /var/lib/jellyfin --cachedir /var/cache/jellyfin
+      env:
+        HOME: /var/lib/jellyfin
       after:
         - network-online.target
       systemd:

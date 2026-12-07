@@ -16,6 +16,8 @@
 services:
   - navidrome:
       run: navidrome --configfile /etc/navidrome/navidrome.toml
+      env:
+        HOME: /var/lib/navidrome
       after:
         - network-online.target
       systemd:

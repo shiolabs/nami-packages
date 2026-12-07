@@ -18,6 +18,8 @@
 services:
   - nginx:
       run: nginx -c /etc/nginx/nginx.conf -e stderr
+      env:
+        HOME: /var/lib/nginx
       after:
         - network-online.target
       # On a Mac, as nobody (a Mac lets anyone use ports 80 and 443).

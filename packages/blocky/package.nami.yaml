@@ -30,6 +30,8 @@
 services:
   - blocky:
       run: blocky --config /etc/blocky/config.yml
+      env:
+        HOME: /var/lib/blocky
       after:
         - network-online.target
       systemd:

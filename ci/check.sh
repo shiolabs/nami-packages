@@ -4,10 +4,10 @@
 # a line of its command's output matches its expect: (grep -E).
 #   build, user: in a user.nami.yaml of their own, as you; checks as you.
 #   system: in /etc/nami/system.nami.yaml, with sudo; checks as root.
-# nami sets up a package's services and /etc files on namiOS; elsewhere it
-# installs the program alone. So here, off namiOS, a system recipe's
-# package.nami.yaml is also listed as a set, which applies everywhere:
-# the computer then runs it as namiOS does.
+# Before 0.24.2, nami set up a package's services and /etc files only on
+# namiOS, and elsewhere installed the program alone. So with such a nami,
+# off namiOS, a system recipe's package.nami.yaml is also listed as a set,
+# which applies everywhere: the computer then runs it as namiOS does.
 # usage: ci/check.sh <name> [regex of checks' commands to leave out]
 set -u
 cd "$(dirname "$0")/.."
@@ -20,7 +20,10 @@ if [ "$kind" = system ]; then
   sudo rm -rf "/etc/nami/packages/$name"
   sudo cp -r "packages/$name" /etc/nami/packages/
   set_line=
-  [ -e /run/booted-system/activate ] || set_line="  - ./packages/$name/package.nami.yaml"
+  version=$(nami --version | awk '{print $2}')
+  if [ ! -e /run/booted-system/activate ] && [ "$(printf '%s\n0.24.2\n' "$version" | sort -V | head -1)" != 0.24.2 ]; then
+    set_line="  - ./packages/$name/package.nami.yaml"
+  fi
   printf 'packages:\n  - ./packages/%s\n%s\n' "$name" "$set_line" | sudo tee /etc/nami/system.nami.yaml >/dev/null
   sudo env NAMI_TEST=1 "$(command -v nami)" apply || exit 1
   as() { sudo env PATH="$PATH" timeout 900 bash -c "$1"; }
@@ -43,4 +46,18 @@ while IFS=$'\t' read -r check run expect; do
     fails=$((fails + 1))
   fi
 done < <(python3 ci/checks.py "packages/$name/checks.nami.yaml" "$skip")
-[ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
+if [ "$fails" != 0 ]; then
+  # What its services said, to see why.
+  if [ "$kind" = system ] && command -v journalctl >/dev/null; then
+    for unit in $(python3 -c 'import sys, yaml
+for s in (yaml.safe_load(open(sys.argv[1])) or {}).get("services", []):
+    n = s if isinstance(s, str) else next(iter(s))
+    print(n if "." in n else n + ".service")' "packages/$name/package.nami.yaml"); do
+      echo "-- $unit"
+      sudo systemctl status --no-pager "$unit" 2>&1 | head -5
+      sudo journalctl -u "$unit" -b --no-pager 2>&1 | tail -40
+    done
+  fi
+  echo "$fails failed"
+  exit 1
+fi

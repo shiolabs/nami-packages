@@ -33,6 +33,8 @@ services:
         [ -s lfs_jwt_secret ] || forgejo generate secret JWT_SECRET > lfs_jwt_secret
         cd /var/lib/forgejo
         exec forgejo web --config /etc/forgejo/app.ini --work-path /var/lib/forgejo
+      env:
+        HOME: /var/lib/forgejo
       # On a Mac, as nobody: Forgejo won't run as root.
       macos:
         user: nobody

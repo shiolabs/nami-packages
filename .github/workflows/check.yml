@@ -3,9 +3,9 @@
 # says, and its checks.nami.yaml must pass.
 #   Linux (Ubuntu 24.04, x86_64 and ARM): every recipe. Services run under
 #   the runner's systemd.
-#   Mac: the recipes that set up a catalog program for you (user). nami
-#   doesn't build packages on a Mac, and its services need systemd, so the
-#   others are Linux's alone.
+#   Mac: the recipes that set up a catalog program for you (user), without
+#   a service. nami doesn't build packages on a Mac, and runs services with
+#   systemd alone so far, so the others are Linux's.
 name: check
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
       - id: list
         run: |
           all=$(ls packages | jq -R . | jq -sc .)
-          mac=$(for n in $(ls packages); do [ "$(sh ci/kind.sh $n)" = user ] && echo $n; done | jq -R . | jq -sc .)
+          mac=$(for n in $(ls packages); do [ "$(sh ci/kind.sh $n)" = user ] && ! grep -q '^services:' packages/$n/package.nami.yaml && echo $n; done | jq -R . | jq -sc .)
           echo "all=$all" >> "$GITHUB_OUTPUT"
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
   linux:

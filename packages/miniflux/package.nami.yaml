@@ -11,6 +11,8 @@ packages:
   - postgresql
 services:
   - miniflux-db:
+      env:
+        HOME: /var/lib/miniflux-db
       description: Miniflux's database (PostgreSQL)
       script: |
         db=/var/lib/miniflux-db
@@ -20,8 +22,12 @@ services:
         fi
         chmod 700 $db
         exec postgres -D $db -k /var/run/miniflux-db -c listen_addresses= -c unix_socket_permissions=0777
+      # PostgreSQL looks up the user it runs as, and one systemd makes up
+      # isn't in /etc/passwd for it: nobody is.
+      user: nobody
       systemd:
         Service:
+          StateDirectory: miniflux-db
           RuntimeDirectory: miniflux-db
           RuntimeDirectoryMode: "0755"
           KillSignal: SIGINT
@@ -33,13 +39,14 @@ services:
             StateDirectory: miniflux-db
   - miniflux:
       script: |
-        # Its database is ready once its socket is there (the first start makes it).
-        for i in $(seq 120); do [ -S /var/run/miniflux-db/.s.PGSQL.5432 ] && break; sleep 1; done
+        # Its database, ready (the first start makes it).
+        for i in $(seq 120); do pg_isready -q -U postgres -h /var/run/miniflux-db && break; sleep 1; done
         pw=/var/lib/miniflux/admin-password
         [ -s $pw ] || (umask 077; head -c 18 /dev/urandom | base64 > $pw)
         export ADMIN_PASSWORD_FILE=$pw
         exec miniflux
       env:
+        HOME: /var/lib/miniflux
         DATABASE_URL: host=/var/run/miniflux-db user=postgres dbname=miniflux sslmode=disable
         LISTEN_ADDR: 127.0.0.1:8080
         BASE_URL: http://localhost:8080/
