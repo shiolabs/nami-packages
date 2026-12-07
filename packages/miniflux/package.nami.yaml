@@ -36,12 +36,6 @@ services:
           RuntimeDirectory: miniflux-db
           RuntimeDirectoryMode: "0755"
           KillSignal: SIGINT
-      # On a Mac, as nobody: PostgreSQL won't run as root.
-      macos:
-        user: nobody
-        systemd:
-          Service:
-            StateDirectory: miniflux-db
   - miniflux:
       script: |
         # Its database, ready (the first start makes it).

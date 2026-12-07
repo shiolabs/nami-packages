@@ -38,12 +38,6 @@ services:
         exec forgejo web --config /etc/forgejo/app.ini --work-path /var/lib/forgejo
       env:
         HOME: /var/lib/forgejo
-      # On a Mac, as nobody: Forgejo won't run as root.
-      macos:
-        user: nobody
-        systemd:
-          Service:
-            StateDirectory: forgejo
       after:
         - network-online.target
       /etc/forgejo/app.ini:
