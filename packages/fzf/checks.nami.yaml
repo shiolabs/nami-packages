@@ -1,0 +1,9 @@
+"fzf: Ctrl+T and Alt+C in bash":
+  run: bash -ic 'bind -X' 2>/dev/null | grep -c fzf
+  expect: "^[1-9]"
+"fzf: Ctrl+R in zsh":
+  run: zsh -ic 'bindkey "^R"' 2>/dev/null
+  expect: "fzf-history-widget"
+"fzf: it lists files with fd":
+  run: mkdir -p /tmp/fzf-check && touch /tmp/fzf-check/needle.txt && cd /tmp/fzf-check && bash -ic 'eval "$FZF_DEFAULT_COMMAND" | fzf --filter needle' 2>/dev/null
+  expect: "^needle.txt$"

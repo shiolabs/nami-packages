@@ -1,0 +1,9 @@
+"starship: the prompt in bash":
+  run: bash -ic 'echo "$PROMPT_COMMAND"' 2>/dev/null
+  expect: "starship"
+"starship: the prompt in zsh":
+  run: zsh -ic 'echo "$PROMPT"' 2>/dev/null
+  expect: "starship"
+"starship: its settings are valid":
+  run: STARSHIP_LOG=error starship prompt --status=1 2>&1 | grep -c '❯'
+  expect: "^1$"

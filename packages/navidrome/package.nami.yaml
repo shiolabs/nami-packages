@@ -1,0 +1,34 @@
+# Navidrome, your own music streaming: your music, in your browser and in
+# any Subsonic app on your phone. List it in system.nami.yaml, then open
+# http://localhost:4533 to make your account.
+#
+# It plays the music in /var/lib/navidrome/music. For music somewhere
+# else (a folder everyone may read, such as /srv/music, not your home),
+# say so from system.nami.yaml:
+#
+#   services:
+#     - navidrome:
+#         /etc/navidrome/navidrome.toml:
+#           MusicFolder: /srv/music
+#
+# On namiOS the firewall lets in its port, for your phone (elsewhere,
+# open tcp 4533 in your distribution's firewall).
+services:
+  - navidrome:
+      run: navidrome --configfile /etc/navidrome/navidrome.toml
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          StateDirectory: navidrome/music
+      /etc/navidrome/navidrome.toml:
+        MusicFolder: /var/lib/navidrome/music
+        DataFolder: /var/lib/navidrome
+        Address: 0.0.0.0
+        Port: 4533
+files:
+  /etc/firewall/allow.d/navidrome.conf:
+    content: |
+      [allow]
+      Navidrome = tcp 4533
+    restarts: firewall.service

@@ -1,0 +1,15 @@
+# fzf, the fuzzy finder, in your shell: Ctrl+R searches your history,
+# Ctrl+T puts a file's path on the line, Alt+C goes into a folder, and
+# `**<Tab>` completes paths. It lists files with fd, which skips what
+# .gitignore does.
+packages:
+  - fd
+env:
+  FZF_DEFAULT_COMMAND: fd --type f --hidden --exclude .git
+  FZF_CTRL_T_COMMAND: fd --type f --hidden --exclude .git
+  FZF_ALT_C_COMMAND: fd --type d --hidden --exclude .git
+  FZF_DEFAULT_OPTS: --height 40% --layout reverse --border
+shell:
+  bash: eval "$(fzf --bash)"
+  zsh: source <(fzf --zsh)
+  fish: fzf --fish | source

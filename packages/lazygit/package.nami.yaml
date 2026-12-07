@@ -1,0 +1,10 @@
+# lazygit, git in a terminal window: stage lines, commit, rebase and
+# resolve conflicts with a few keys. Built from its source at its newest
+# release, usually newer than the catalog's: a Go project, so its modules
+# come as its go.sum pins them. To move on: nami recipe update ./lazygit
+name: lazygit
+version: 0.67.0
+source:
+  url: https://github.com/jesseduffield/lazygit/archive/refs/tags/v0.67.0.tar.gz
+go-flags:
+  - -ldflags=-X=main.version=0.67.0     # what `lazygit --version` says

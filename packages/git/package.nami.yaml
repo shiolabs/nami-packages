@@ -1,0 +1,46 @@
+# git with sensible defaults: main as the first branch, pull rebases,
+# push sets up the branch on the remote, fetch prunes, a better diff,
+# conflicts with the common ancestor, and a global ignore file.
+# Your name and email go in your own file:
+#
+#   files:
+#     ~/.gitconfig:
+#       user:
+#         name: Ada Lovelace
+#         email: ada@example.org
+files:
+  ~/.gitconfig:
+    init:
+      defaultBranch: main
+    pull:
+      rebase: true
+    rebase:
+      autoStash: true
+      updateRefs: true
+    push:
+      autoSetupRemote: true
+    fetch:
+      prune: true
+    diff:
+      algorithm: histogram
+      colorMoved: default
+    merge:
+      conflictStyle: zdiff3
+    rerere:
+      enabled: true
+    branch:
+      sort: -committerdate
+    tag:
+      sort: version:refname
+    column:
+      ui: auto
+    help:
+      autocorrect: prompt
+    commit:
+      verbose: true
+  # git reads it without being told (core.excludesFile's default).
+  ~/.config/git/ignore: |
+    .DS_Store
+    *.swp
+    *~
+    .direnv/

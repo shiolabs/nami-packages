@@ -1,0 +1,13 @@
+"Blocky: blocky.service runs":
+  run: systemctl is-active blocky.service
+  expect: "^active$"
+"Blocky: it answers a name":
+  run: >-
+    for i in $(seq 60); do curl -fsS -X POST -H 'Content-Type: application/json'
+    -d '{"query":"example.com","type":"A"}' http://127.0.0.1:4000/api/query && break; sleep 1; done
+  expect: '"reason": ?"RESOLVED'
+"Blocky: it blocks an ad server":
+  run: >-
+    for i in $(seq 60); do curl -fsS -X POST -H 'Content-Type: application/json'
+    -d '{"query":"doubleclick.net","type":"A"}' http://127.0.0.1:4000/api/query | grep BLOCKED && break; sleep 1; done
+  expect: "BLOCKED"

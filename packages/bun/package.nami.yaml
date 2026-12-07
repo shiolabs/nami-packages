@@ -1,0 +1,22 @@
+# Bun, the fast JavaScript runtime, bundler, test runner and package
+# manager, from its own release: usually newer than the catalog's. Its
+# ready-made program, for x86_64 and ARM, pointed at the catalog's
+# libraries. To move on, change version: and the two downloads (their
+# sha256 is on the release's page).
+name: bun
+version: 1.4.5
+source:
+  x86_64-linux:
+    url: https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip
+    sha256: 94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+  aarch64-linux:
+    url: https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip
+    sha256: 18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+build-deps:
+  - unzip
+  - autoPatchelfHook
+deps:
+  - libgcc.lib
+install: |
+  install -Dm755 bun $out/bin/bun
+  ln -s bun $out/bin/bunx

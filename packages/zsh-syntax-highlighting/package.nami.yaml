@@ -1,0 +1,4 @@
+# zsh-syntax-highlighting: zsh colours the line as you type it: a command
+# that exists in green, one that doesn't in red.
+shell:
+  zsh: source "$(nami_share zsh-syntax-highlighting/zsh-syntax-highlighting.zsh)"

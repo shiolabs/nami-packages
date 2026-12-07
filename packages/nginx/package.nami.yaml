@@ -1,0 +1,77 @@
+# nginx, the web server. List it in system.nami.yaml. It answers on
+# http://localhost:8088 to start with; your sites are files of their own
+# in /etc/nginx/sites, written from system.nami.yaml:
+#
+#   files:
+#     /etc/nginx/sites/example.org.conf:
+#       content: |
+#         server {
+#           listen 80;
+#           server_name example.org;
+#           location / { proxy_pass http://127.0.0.1:3000; }
+#         }
+#       restarts: nginx.service
+#
+# Its logs are in /var/log/nginx. On namiOS the firewall lets in HTTP and
+# HTTPS (ports 80 and 443); elsewhere, open them in your distribution's
+# firewall.
+services:
+  - nginx:
+      run: nginx -c /etc/nginx/nginx.conf -e stderr
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          # Ports 80 and 443, without root.
+          AmbientCapabilities: CAP_NET_BIND_SERVICE
+          CapabilityBoundingSet: CAP_NET_BIND_SERVICE
+          CacheDirectory: nginx
+          LogsDirectory: nginx
+          RuntimeDirectory: nginx
+      /etc/nginx/nginx.conf: |
+        daemon off;
+        pid /run/nginx/nginx.pid;
+        error_log stderr;
+        events {}
+        http {
+          types {
+            text/html html htm;
+            text/css css;
+            text/plain txt;
+            text/javascript js mjs;
+            application/json json;
+            application/wasm wasm;
+            image/svg+xml svg;
+            image/png png;
+            image/jpeg jpg jpeg;
+            image/webp webp;
+            image/x-icon ico;
+            font/woff2 woff2;
+          }
+          default_type application/octet-stream;
+          sendfile on;
+          access_log /var/log/nginx/access.log;
+          client_body_temp_path /var/cache/nginx/client_body;
+          proxy_temp_path /var/cache/nginx/proxy;
+          fastcgi_temp_path /var/cache/nginx/fastcgi;
+          uwsgi_temp_path /var/cache/nginx/uwsgi;
+          scgi_temp_path /var/cache/nginx/scgi;
+          include /etc/nginx/sites/*.conf;
+        }
+      # Replace it with a file of the same name in system.nami.yaml.
+      /etc/nginx/sites/welcome.conf: |
+        server {
+          listen 127.0.0.1:8088;
+          root /etc/nginx/www;
+        }
+      /etc/nginx/www/index.html: |
+        <!doctype html>
+        <title>nginx</title>
+        <p>nginx is running. Your sites go in /etc/nginx/sites.</p>
+files:
+  /etc/firewall/allow.d/nginx.conf:
+    content: |
+      [allow]
+      Web server (HTTP) = tcp 80
+      Web server (HTTPS) = tcp 443
+    restarts: firewall.service

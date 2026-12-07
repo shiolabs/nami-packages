@@ -1,0 +1,20 @@
+# tmux with sane defaults: the mouse on, windows and panes counted from 1,
+# no wait after Esc (for Neovim), a long scrollback, true colour, and new
+# panes and windows in the folder you're in. Prefix | splits side by
+# side, prefix - one above the other, prefix r reads the settings again.
+files:
+  ~/.config/tmux/tmux.conf: |
+    set -g mouse on
+    set -g base-index 1
+    setw -g pane-base-index 1
+    set -g renumber-windows on
+    set -g history-limit 50000
+    set -sg escape-time 10
+    set -g focus-events on
+    set -as terminal-features ",*:RGB"
+    setw -g mode-keys vi
+
+    bind | split-window -h -c "#{pane_current_path}"
+    bind - split-window -v -c "#{pane_current_path}"
+    bind c new-window -c "#{pane_current_path}"
+    bind r source-file ~/.config/tmux/tmux.conf \; display "Settings read again"

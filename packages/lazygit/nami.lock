@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "sources": {
+    "https://github.com/jesseduffield/lazygit/archive/refs/tags/v0.67.0.tar.gz": {
+      "sha256": "759a1dc5163db5ce86dbeff9eb5b9bd9c38304ba65e9e6733af533f1671f07fd"
+    }
+  }
+}

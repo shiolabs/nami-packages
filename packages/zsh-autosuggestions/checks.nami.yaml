@@ -1,0 +1,3 @@
+"zsh-autosuggestions: loaded in zsh":
+  run: zsh -ic 'echo ${ZSH_AUTOSUGGEST_STRATEGY}' 2>/dev/null
+  expect: "history"

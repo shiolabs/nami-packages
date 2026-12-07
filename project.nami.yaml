@@ -1,0 +1,8 @@
+# The recipes here that build a program, for `nami install
+# github:shiolabs/nami-recipes#<name>`. The others set up a catalog
+# package: copy their folder into your packages/ (see README.md).
+provides:
+  bun: ./packages/bun
+  jujutsu: ./packages/jujutsu
+  lazygit: ./packages/lazygit
+  uv: ./packages/uv

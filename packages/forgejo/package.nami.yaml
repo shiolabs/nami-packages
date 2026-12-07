@@ -1,0 +1,74 @@
+# Forgejo, your own place for git repositories, with issues, pull requests
+# and CI. List it in system.nami.yaml, then open http://localhost:3000:
+# the first account made there is its admin. Repositories go over SSH on
+# port 2222 (Forgejo's own SSH server), as
+# ssh://git@<this computer>:2222/<you>/<repo>.git. All its data is in
+# /var/lib/forgejo.
+#
+# Its settings are /etc/forgejo/app.ini
+# (https://forgejo.org/docs/latest/admin/config-cheat-sheet/). Change one
+# from system.nami.yaml, as to give it a name others use, behind Caddy:
+#
+#   services:
+#     - forgejo:
+#         /etc/forgejo/app.ini:
+#           server:
+#             DOMAIN: git.example.org
+#             ROOT_URL: https://git.example.org/
+#
+# The web page is for this computer alone until you do. On namiOS the
+# firewall lets in SSH on port 2222.
+packages:
+  - git
+services:
+  - forgejo:
+      script: |
+        # Its secrets, made once and kept with its data.
+        umask 077
+        mkdir -p /var/lib/forgejo/secrets
+        cd /var/lib/forgejo/secrets
+        [ -s secret_key ] || forgejo generate secret SECRET_KEY > secret_key
+        [ -s internal_token ] || forgejo generate secret INTERNAL_TOKEN > internal_token
+        [ -s jwt_secret ] || forgejo generate secret JWT_SECRET > jwt_secret
+        [ -s lfs_jwt_secret ] || forgejo generate secret JWT_SECRET > lfs_jwt_secret
+        cd /var/lib/forgejo
+        exec forgejo web --config /etc/forgejo/app.ini --work-path /var/lib/forgejo
+      after:
+        - network-online.target
+      /etc/forgejo/app.ini:
+        APP_NAME: Forgejo
+        RUN_MODE: prod
+        WORK_PATH: /var/lib/forgejo
+        server:
+          PROTOCOL: http
+          HTTP_ADDR: 127.0.0.1
+          HTTP_PORT: 3000
+          DOMAIN: localhost
+          ROOT_URL: http://localhost:3000/
+          APP_DATA_PATH: /var/lib/forgejo/data
+          START_SSH_SERVER: true
+          SSH_PORT: 2222
+          SSH_LISTEN_PORT: 2222
+          BUILTIN_SSH_SERVER_USER: git
+          LFS_START_SERVER: true
+          LFS_JWT_SECRET_URI: file:/var/lib/forgejo/secrets/lfs_jwt_secret
+        database:
+          DB_TYPE: sqlite3
+          PATH: /var/lib/forgejo/data/forgejo.db
+        repository:
+          ROOT: /var/lib/forgejo/repositories
+        security:
+          INSTALL_LOCK: true
+          SECRET_KEY_URI: file:/var/lib/forgejo/secrets/secret_key
+          INTERNAL_TOKEN_URI: file:/var/lib/forgejo/secrets/internal_token
+        oauth2:
+          JWT_SECRET_URI: file:/var/lib/forgejo/secrets/jwt_secret
+        log:
+          MODE: console
+          LEVEL: Info
+files:
+  /etc/firewall/allow.d/forgejo.conf:
+    content: |
+      [allow]
+      Forgejo (git over SSH) = tcp 2222
+    restarts: firewall.service

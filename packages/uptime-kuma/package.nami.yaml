@@ -1,0 +1,15 @@
+# Uptime Kuma watches your sites and services, and tells you when one is
+# down (by mail, ntfy, Telegram and many more). List it in
+# system.nami.yaml and open http://localhost:3001 to make your account.
+# Its data is in /var/lib/uptime-kuma. Only this computer reaches it; for
+# others, put it behind Caddy (the caddy folder).
+services:
+  - uptime-kuma:
+      run: uptime-kuma-server
+      env:
+        DATA_DIR: /var/lib/uptime-kuma/
+        UPTIME_KUMA_HOST: 127.0.0.1
+        UPTIME_KUMA_PORT: "3001"
+        NODE_ENV: production
+      after:
+        - network-online.target

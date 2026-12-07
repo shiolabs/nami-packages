@@ -1,0 +1,3 @@
+"tmux: it reads its settings":
+  run: tmux -L nami-check -f ~/.config/tmux/tmux.conf new-session -d 'sleep 5' && tmux -L nami-check show -gv base-index; tmux -L nami-check kill-server
+  expect: "^1$"

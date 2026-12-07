@@ -1,0 +1,12 @@
+# direnv: a folder's .envrc sets its variables when you cd into it, and
+# they go when you leave. A new or changed .envrc waits for
+# `direnv allow`.
+files:
+  ~/.config/direnv/direnv.toml:
+    global:
+      hide_env_diff: true
+      warn_timeout: 30s
+shell:
+  bash: eval "$(direnv hook bash)"
+  zsh: eval "$(direnv hook zsh)"
+  fish: direnv hook fish | source

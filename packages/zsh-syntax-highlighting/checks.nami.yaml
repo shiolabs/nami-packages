@@ -1,0 +1,3 @@
+"zsh-syntax-highlighting: loaded in zsh":
+  run: zsh -ic 'echo ${ZSH_HIGHLIGHT_VERSION:-none}' 2>/dev/null
+  expect: "^[0-9]"

@@ -1,0 +1,24 @@
+# Jellyfin, your own media server: your films, series and music, on your
+# TV, phone and browser. List it in system.nami.yaml, then open
+# http://localhost:8096 to make your account and add your libraries. Its
+# data is in /var/lib/jellyfin.
+#
+# It runs as a user of its own, so it sees the folders everyone may read:
+# keep your media in one such as /srv/media, not in your home. On namiOS
+# the firewall lets in its port and the apps looking for it (elsewhere,
+# open tcp 8096 and udp 7359 in your distribution's firewall).
+services:
+  - jellyfin:
+      run: jellyfin --datadir /var/lib/jellyfin --cachedir /var/cache/jellyfin
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          CacheDirectory: jellyfin
+files:
+  /etc/firewall/allow.d/jellyfin.conf:
+    content: |
+      [allow]
+      Jellyfin = tcp 8096
+      Jellyfin: found by apps = udp 7359
+    restarts: firewall.service

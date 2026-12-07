@@ -1,0 +1,9 @@
+"atuin: Ctrl+R is atuin's in bash":
+  run: bash -ic 'bind -X' 2>/dev/null | grep -c atuin
+  expect: "^[1-9]"
+"atuin: Ctrl+R is atuin's in zsh":
+  run: zsh -ic 'bindkey "^R"' 2>/dev/null
+  expect: "atuin"
+"atuin: it keeps a command":
+  run: bash -ic 'id=$(atuin history start -- "echo atuin-check") && atuin history end --exit 0 "$id" && atuin search --cmd-only atuin-check' 2>/dev/null | head -1
+  expect: "^echo atuin-check$"

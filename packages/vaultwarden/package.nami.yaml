@@ -1,0 +1,42 @@
+# Vaultwarden, a server for the Bitwarden apps and browser extensions:
+# your passwords, kept on your own computer. List it in system.nami.yaml;
+# its web vault is http://localhost:8222, its data /var/lib/vaultwarden.
+#
+# Only this computer reaches it. Your phone and other computers need it
+# over HTTPS: put it behind Caddy (the caddy folder) with a site such as
+#
+#   /etc/caddy/sites/vault.caddy:
+#     content: |
+#       vault.example.org {
+#         reverse_proxy localhost:8222
+#       }
+#     restarts: caddy.service
+#
+# Anyone who reaches it can make an account. Once yours is made, turn that
+# off from system.nami.yaml:
+#
+#   services:
+#     - vaultwarden:
+#         env:
+#           SIGNUPS_ALLOWED: "false"
+packages:
+  - vaultwarden-webvault
+services:
+  - vaultwarden:
+      script: |
+        # The web vault: its package's own folder, wherever it's installed.
+        for d in /run/current-system/sw /nami/profiles/default /nix/var/nami/profiles/default; do
+          if [ -e $d/share/vaultwarden/vault/index.html ]; then
+            WEB_VAULT_FOLDER=$(dirname "$(readlink -f $d/share/vaultwarden/vault/index.html)")
+            export WEB_VAULT_FOLDER
+            break
+          fi
+        done
+        exec vaultwarden
+      env:
+        ROCKET_ADDRESS: 127.0.0.1
+        ROCKET_PORT: "8222"
+        DATA_FOLDER: /var/lib/vaultwarden
+        SIGNUPS_ALLOWED: "true"
+      after:
+        - network-online.target

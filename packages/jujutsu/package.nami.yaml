@@ -1,0 +1,17 @@
+# Jujutsu (jj), a version control system that works with git repositories,
+# from its own release: usually newer than the catalog's. Its ready-made,
+# static program, for x86_64 and ARM. To move on, change version: and the
+# two downloads (their sha256 is on the release's page).
+name: jujutsu
+version: 0.48.0
+source:
+  x86_64-linux:
+    url: https://github.com/jj-vcs/jj/releases/download/v0.48.0/jj-v0.48.0-x86_64-unknown-linux-musl.tar.gz
+    sha256: 8b9f6a597d9c06a6e12cc4462438ce0b19c8bf493344423f8d66a099601ffd2e
+  aarch64-linux:
+    url: https://github.com/jj-vcs/jj/releases/download/v0.48.0/jj-v0.48.0-aarch64-unknown-linux-musl.tar.gz
+    sha256: 70e76772b37f5ef6bab8f896958b9bff9c9ace880b7219f7ca22a31887603dd9
+# (The program is at the top of its tarball, in no folder.)
+unpack: tar -xzf $src
+install: |
+  install -Dm755 jj $out/bin/jj

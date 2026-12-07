@@ -1,0 +1,26 @@
+# Ollama runs large language models on this computer. List it in
+# system.nami.yaml; then `ollama run llama3.2` downloads a model and chats
+# with it, and apps use its API on http://localhost:11434. Models are kept
+# in /var/lib/ollama.
+#
+# This one runs them on the processor. For a graphics card, copy this
+# folder and add a name: line at the top for the package that uses it:
+# `name: ollama-cuda` (NVIDIA, with its driver), `name: ollama-rocm` (AMD)
+# or `name: ollama-vulkan` (most cards).
+#
+# Only this computer reaches it. To let others in, set OLLAMA_HOST to
+# 0.0.0.0:11434 from system.nami.yaml, and open port 11434:
+#
+#   services:
+#     - ollama:
+#         env:
+#           OLLAMA_HOST: 0.0.0.0:11434
+services:
+  - ollama:
+      run: ollama serve
+      env:
+        OLLAMA_HOST: 127.0.0.1:11434
+        OLLAMA_MODELS: /var/lib/ollama/models
+        HOME: /var/lib/ollama
+      after:
+        - network-online.target

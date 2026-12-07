@@ -1,0 +1,4 @@
+# zsh-autosuggestions: zsh suggests the rest of the line from your
+# history, in grey, as you type. → takes it.
+shell:
+  zsh: source "$(nami_share zsh-autosuggestions/zsh-autosuggestions.zsh)"

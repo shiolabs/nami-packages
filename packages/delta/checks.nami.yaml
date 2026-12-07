@@ -1,0 +1,6 @@
+"delta: git's pager":
+  run: git config --global --get core.pager
+  expect: "^delta$"
+"delta: it draws a diff":
+  run: printf 'a\nb\n' > /tmp/delta-a; printf 'a\nc\n' > /tmp/delta-b; git diff --no-index /tmp/delta-a /tmp/delta-b | delta --no-gitconfig --line-numbers --paging=never | grep -c '│'
+  expect: "^[1-9]"

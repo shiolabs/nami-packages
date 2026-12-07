@@ -1,0 +1,6 @@
+"uv: this version":
+  run: uv --version
+  expect: "^uv 0\\.13\\.13"
+"uv: it runs a Python tool":
+  run: uvx --version
+  expect: "^uvx 0\\.13\\.13"

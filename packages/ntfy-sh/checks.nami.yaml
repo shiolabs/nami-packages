@@ -1,0 +1,9 @@
+"ntfy: ntfy.service runs":
+  run: systemctl is-active ntfy.service
+  expect: "^active$"
+"ntfy: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:2586/v1/health && break; sleep 1; done
+  expect: '"healthy": ?true'
+"ntfy: a message comes through":
+  run: curl -fsS -d 'nami check' http://127.0.0.1:2586/nami-check >/dev/null && curl -fsS 'http://127.0.0.1:2586/nami-check/json?poll=1'
+  expect: '"message": ?"nami check"'

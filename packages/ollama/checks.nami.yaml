@@ -1,0 +1,9 @@
+"Ollama: ollama.service runs":
+  run: systemctl is-active ollama.service
+  expect: "^active$"
+"Ollama: its API answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done
+  expect: '"version":'
+"Ollama: the command talks to it":
+  run: ollama list
+  expect: "^NAME"

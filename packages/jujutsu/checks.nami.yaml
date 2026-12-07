@@ -1,0 +1,6 @@
+"Jujutsu: this version":
+  run: jj --version
+  expect: "^jj 0\\.48\\.0"
+"Jujutsu: it makes a repository":
+  run: rm -rf /tmp/jj-check && jj --config user.name=Ada --config user.email=ada@example.org git init /tmp/jj-check 2>&1 && jj -R /tmp/jj-check --config user.name=Ada --config user.email=ada@example.org log --no-graph -T 'change_id.short() ++ "\n"' | head -1
+  expect: "^[k-z]{12}$"

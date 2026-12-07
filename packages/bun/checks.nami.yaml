@@ -1,0 +1,6 @@
+"Bun: this version":
+  run: bun --version
+  expect: "^1\\.4\\.5$"
+"Bun: it runs JavaScript":
+  run: echo 'console.log(6 * 7)' > /tmp/bun-check.js && bun /tmp/bun-check.js
+  expect: "^42$"

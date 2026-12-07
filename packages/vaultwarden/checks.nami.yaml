@@ -1,0 +1,9 @@
+"Vaultwarden: vaultwarden.service runs":
+  run: systemctl is-active vaultwarden.service
+  expect: "^active$"
+"Vaultwarden: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8222/alive && break; sleep 1; done
+  expect: "^\"?[0-9]{4}-"
+"Vaultwarden: its web vault":
+  run: curl -fsS http://127.0.0.1:8222/ | grep -o '<title[^>]*>[^<]*'
+  expect: "Vaultwarden Web"

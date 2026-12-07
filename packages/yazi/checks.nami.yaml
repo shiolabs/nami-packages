@@ -1,0 +1,9 @@
+"yazi: y is a command in bash":
+  run: bash -ic 'type -t y' 2>/dev/null
+  expect: "^function$"
+"yazi: y is a command in fish":
+  run: fish -ic 'functions -q y && echo yes' 2>/dev/null
+  expect: "^yes$"
+"yazi: it starts":
+  run: yazi --version
+  expect: "^Yazi"

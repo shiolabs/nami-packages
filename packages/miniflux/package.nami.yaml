@@ -1,0 +1,48 @@
+# Miniflux, a quiet feed reader: the sites you follow, on one page, in
+# your browser. List it in system.nami.yaml and open
+# http://localhost:8080. It makes its admin account, admin, the first
+# time; the password is in /var/lib/miniflux/admin-password
+# (`sudo cat` it, then change it in Settings).
+#
+# It keeps its feeds in a PostgreSQL database of its own, which runs
+# beside it (miniflux-db, in /var/lib/miniflux-db). Only this computer
+# reaches it; for others, put it behind Caddy (the caddy folder).
+packages:
+  - postgresql
+services:
+  - miniflux-db:
+      description: Miniflux's database (PostgreSQL)
+      script: |
+        db=/var/lib/miniflux-db
+        if [ ! -s $db/PG_VERSION ]; then
+          initdb -D $db -U postgres --auth=trust --encoding=UTF8 --no-locale >/dev/null
+          echo 'CREATE DATABASE miniflux' | postgres --single -D $db postgres >/dev/null
+        fi
+        chmod 700 $db
+        exec postgres -D $db -k /run/miniflux-db -c listen_addresses= -c unix_socket_permissions=0777
+      systemd:
+        Service:
+          RuntimeDirectory: miniflux-db
+          RuntimeDirectoryMode: "0755"
+          KillSignal: SIGINT
+  - miniflux:
+      script: |
+        # Its database is ready once its socket is there (the first start makes it).
+        for i in $(seq 120); do [ -S /run/miniflux-db/.s.PGSQL.5432 ] && break; sleep 1; done
+        pw=/var/lib/miniflux/admin-password
+        [ -s $pw ] || (umask 077; head -c 18 /dev/urandom | base64 > $pw)
+        export ADMIN_PASSWORD_FILE=$pw
+        exec miniflux
+      env:
+        DATABASE_URL: host=/run/miniflux-db user=postgres dbname=miniflux sslmode=disable
+        LISTEN_ADDR: 127.0.0.1:8080
+        BASE_URL: http://localhost:8080/
+        RUN_MIGRATIONS: "1"
+        CREATE_ADMIN: "1"
+        ADMIN_USERNAME: admin
+      after:
+        - miniflux-db.service
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: miniflux-db.service

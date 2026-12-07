@@ -1,0 +1,6 @@
+"eza: ls is eza in bash":
+  run: bash -ic 'alias ls' 2>/dev/null
+  expect: "eza --group-directories-first"
+"eza: ll lists in long form":
+  run: mkdir -p /tmp/eza-check/dir && touch /tmp/eza-check/file && bash -ic 'll /tmp/eza-check' 2>/dev/null | head -1
+  expect: "^d.* dir$"

@@ -1,0 +1,59 @@
+# Blocky, a DNS server that blocks ads and trackers, with its lists and
+# settings all in this file. List it in system.nami.yaml. It answers on
+# 127.0.0.1, port 5335, to start with, and asks Cloudflare and Quad9 over
+# HTTPS for everything it doesn't block.
+#
+# For your whole network, it needs port 53, which systemd-resolved holds
+# on most computers: turn resolved's own listener off, and let blocky
+# have the port, from system.nami.yaml.
+#
+#   services:
+#     - blocky:
+#         /etc/blocky/config.yml:
+#           ports:
+#             dns: 53
+#   files:
+#     /etc/systemd/resolved.conf.d/blocky.conf:
+#       content: |
+#         [Resolve]
+#         DNSStubListener=no
+#         DNS=127.0.0.1
+#       restarts: systemd-resolved.service
+#     /etc/firewall/allow.d/blocky.conf:
+#       content: |
+#         [allow]
+#         DNS = udp 53
+#         DNS = tcp 53
+#       restarts: firewall.service
+#
+# Then set your router to give out this computer's address for DNS.
+services:
+  - blocky:
+      run: blocky --config /etc/blocky/config.yml
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          AmbientCapabilities: CAP_NET_BIND_SERVICE
+          CapabilityBoundingSet: CAP_NET_BIND_SERVICE
+      /etc/blocky/config.yml:
+        upstreams:
+          groups:
+            default:
+              - https://one.one.one.one/dns-query
+              - https://dns.quad9.net/dns-query
+        bootstrapDns:
+          - tcp+udp:1.1.1.1
+          - tcp+udp:9.9.9.9
+        blocking:
+          denylists:
+            ads:
+              - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+          clientGroupsBlock:
+            default:
+              - ads
+        caching:
+          prefetching: true
+        ports:
+          dns: 127.0.0.1:5335
+          http: 127.0.0.1:4000

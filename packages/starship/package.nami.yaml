@@ -1,0 +1,17 @@
+# starship, a fast prompt for bash, zsh and fish: the folder, the git
+# branch and its state, the version of the language you're in, and how
+# long a slow command took. Its settings: ~/.config/starship.toml
+# (https://starship.rs/config).
+files:
+  ~/.config/starship.toml:
+    add_newline: false
+    command_timeout: 1000
+    character:
+      success_symbol: "[❯](bold green)"
+      error_symbol: "[❯](bold red)"
+    cmd_duration:
+      min_time: 2000
+shell:
+  bash: eval "$(starship init bash)"
+  zsh: eval "$(starship init zsh)"
+  fish: starship init fish | source

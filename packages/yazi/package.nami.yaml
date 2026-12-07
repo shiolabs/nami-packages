@@ -1,0 +1,35 @@
+# yazi, a fast file manager in the terminal. `y` opens it, and when you
+# quit, your shell is in the folder you were in.
+files:
+  ~/.config/yazi/yazi.toml:
+    mgr:
+      show_hidden: false
+      sort_dir_first: true
+shell:
+  bash: |
+    y() {
+      local tmp cwd
+      tmp="$(mktemp -t yazi-cwd.XXXXXX)"
+      yazi "$@" --cwd-file="$tmp"
+      IFS= read -r -d '' cwd < "$tmp"
+      [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+      rm -f -- "$tmp"
+    }
+  zsh: |
+    y() {
+      local tmp cwd
+      tmp="$(mktemp -t yazi-cwd.XXXXXX)"
+      yazi "$@" --cwd-file="$tmp"
+      IFS= read -r -d '' cwd < "$tmp"
+      [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+      rm -f -- "$tmp"
+    }
+  fish: |
+    function y
+      set tmp (mktemp -t yazi-cwd.XXXXXX)
+      yazi $argv --cwd-file="$tmp"
+      if read -z cwd < "$tmp"; and [ -n "$cwd" ]; and [ "$cwd" != "$PWD" ]
+        builtin cd -- "$cwd"
+      end
+      rm -f -- "$tmp"
+    end

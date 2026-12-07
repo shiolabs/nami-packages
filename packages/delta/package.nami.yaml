@@ -1,0 +1,14 @@
+# delta, git's diffs with syntax colours and line numbers: git diff, show,
+# log -p and add -p all page through it. n and N go to the next and the
+# previous file.
+files:
+  ~/.gitconfig:
+    core:
+      pager: delta
+    interactive:
+      diffFilter: delta --color-only
+    delta:
+      navigate: true
+      line-numbers: true
+    merge:
+      conflictStyle: zdiff3

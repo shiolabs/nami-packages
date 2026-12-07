@@ -1,0 +1,9 @@
+"bat: its settings":
+  run: bat --config-file
+  expect: "/.config/bat/config$"
+"bat: man pages go through it":
+  run: bash -ic 'echo "$MANPAGER"' 2>/dev/null
+  expect: "bat -p -l man"
+"bat: it colours a file":
+  run: printf 'fn main() {}\n' > /tmp/bat-check.rs && bat --color=always --paging=never /tmp/bat-check.rs | grep -c $'\e\['
+  expect: "^[1-9]"
