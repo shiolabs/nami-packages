@@ -20,3 +20,6 @@
 services:
   - syncthing.service:
       per-person: true
+      # On a Mac, where the package has no unit for launchd to run.
+      macos:
+        run: syncthing serve --no-browser --no-restart

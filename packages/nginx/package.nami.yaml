@@ -28,6 +28,9 @@ services:
         HOME: /var/lib/nginx
       after:
         - network-online.target
+      # On a Mac, as nobody (a Mac lets anyone use ports 80 and 443).
+      macos:
+        user: nobody
       systemd:
         Service:
           # Ports 80 and 443, without root.
