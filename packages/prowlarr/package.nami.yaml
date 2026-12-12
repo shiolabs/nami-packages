@@ -1,0 +1,36 @@
+# Prowlarr: manages indexers in one place and hands them to Sonarr, Radarr
+# and Lidarr.
+#
+# Sets up (system.nami.yaml):
+#   prowlarr.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/prowlarr (config.xml with its API key,
+#     generated on first start; SQLite databases); HTTP on 127.0.0.1:9696
+#   /etc/homelab/services.d/prowlarr.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:9696 and choose how to sign in (Settings > General).
+# The service user reads and writes only folders it may: give it a shared
+# group for your media folders, or use the media-stack package, which sets
+# that up. For other computers, serve it behind Caddy.
+services:
+  - prowlarr:
+      run: Prowlarr -nobrowser -data=/var/lib/prowlarr
+      env:
+        HOME: /var/lib/prowlarr
+        PROWLARR__SERVER__BINDADDRESS: 127.0.0.1
+        PROWLARR__SERVER__PORT: "9696"
+        PROWLARR__LOG__ANALYTICSENABLED: "False"
+        PROWLARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/prowlarr.json:
+    content:
+      name: Prowlarr
+      host: prowlarr
+      port: 9696
+      icon: prowlarr
+      check: /ping
+      data:
+        - /var/lib/prowlarr
+    restarts: homelab-sync.service

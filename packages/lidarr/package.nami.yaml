@@ -1,0 +1,36 @@
+# Lidarr: finds, downloads and sorts music through Usenet and BitTorrent
+# download clients.
+#
+# Sets up (system.nami.yaml):
+#   lidarr.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/lidarr (config.xml with its API key,
+#     generated on first start; SQLite databases); HTTP on 127.0.0.1:8686
+#   /etc/homelab/services.d/lidarr.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:8686 and choose how to sign in (Settings > General).
+# The service user reads and writes only folders it may: give it a shared
+# group for your media folders, or use the media-stack package, which sets
+# that up. For other computers, serve it behind Caddy.
+services:
+  - lidarr:
+      run: Lidarr -nobrowser -data=/var/lib/lidarr
+      env:
+        HOME: /var/lib/lidarr
+        LIDARR__SERVER__BINDADDRESS: 127.0.0.1
+        LIDARR__SERVER__PORT: "8686"
+        LIDARR__LOG__ANALYTICSENABLED: "False"
+        LIDARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/lidarr.json:
+    content:
+      name: Lidarr
+      host: lidarr
+      port: 8686
+      icon: lidarr
+      check: /ping
+      data:
+        - /var/lib/lidarr
+    restarts: homelab-sync.service

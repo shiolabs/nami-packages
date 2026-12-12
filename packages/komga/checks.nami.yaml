@@ -1,0 +1,9 @@
+"Komga: komga.service runs":
+  run: systemctl is-active komga.service
+  expect: "^active$"
+"Komga: it waits for its first account":
+  run: for i in $(seq 600); do curl -fsS http://127.0.0.1:25600/api/v1/claim 2>/dev/null && break; sleep 1; done
+  expect: '"isClaimed": ?false'
+"Komga: its web reader":
+  run: curl -fsS http://127.0.0.1:25600/ | grep -o '<title>[^<]*'
+  expect: "Komga"

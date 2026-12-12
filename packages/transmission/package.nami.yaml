@@ -1,0 +1,44 @@
+# Transmission: BitTorrent client, run as a service with its web page.
+#
+# Sets up (system.nami.yaml):
+#   transmission.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); settings in /var/lib/transmission,
+#     downloads in /var/lib/transmission/downloads; web page and RPC on
+#     127.0.0.1:9091 (answers this computer only); BitTorrent on port
+#     51413, all addresses
+#   /etc/firewall/allow.d/transmission.conf: tcp and udp 51413 (namiOS's firewall)
+#   + transmission_4 (Transmission 4)
+#   /etc/homelab/services.d/transmission.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The web page is at http://localhost:9091. Settings you change there are
+# kept in /var/lib/transmission/settings.json.
+packages:
+  - transmission_4
+services:
+  - transmission:
+      run: >-
+        transmission-daemon --foreground --config-dir /var/lib/transmission
+        --rpc-bind-address 127.0.0.1 --port 9091 --peerport 51413
+        --download-dir /var/lib/transmission/downloads --no-auth
+      env:
+        HOME: /var/lib/transmission
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/transmission.json:
+    content:
+      name: Transmission
+      host: transmission
+      port: 9091
+      icon: transmission
+      check: /transmission/web/
+      data:
+        - /var/lib/transmission
+    restarts: homelab-sync.service
+  /etc/firewall/allow.d/transmission.conf:
+    content: |
+      [allow]
+      BitTorrent = tcp 51413
+      BitTorrent = udp 51413
+    restarts: firewall.service

@@ -1,0 +1,37 @@
+# Bazarr: finds and downloads subtitles for the series and films in Sonarr
+# and Radarr.
+#
+# Sets up (system.nami.yaml):
+#   bazarr.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/bazarr (config/config.yaml with
+#     its API key, generated on first start; SQLite database); HTTP on
+#     127.0.0.1:6767
+#   /etc/homelab/services.d/bazarr.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:6767, connect Sonarr and Radarr (Settings), then
+# choose your languages. The media-stack package connects them for you.
+services:
+  - bazarr:
+      script: |
+        c=/var/lib/bazarr/config/config.yaml
+        if [ ! -s $c ]; then
+          mkdir -p /var/lib/bazarr/config
+          printf 'general:\n  ip: 127.0.0.1\n  port: 6767\n' > $c
+        fi
+        exec bazarr --config /var/lib/bazarr --no-update True
+      env:
+        HOME: /var/lib/bazarr
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/bazarr.json:
+    content:
+      name: Bazarr
+      host: bazarr
+      port: 6767
+      icon: bazarr
+      check: /
+      data:
+        - /var/lib/bazarr
+    restarts: homelab-sync.service

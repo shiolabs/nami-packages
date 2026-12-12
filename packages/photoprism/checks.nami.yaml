@@ -1,0 +1,11 @@
+"PhotoPrism: photoprism.service runs":
+  run: systemctl is-active photoprism.service
+  expect: "^active$"
+"PhotoPrism: it answers":
+  run: for i in $(seq 180); do curl -fsS http://127.0.0.1:2342/api/v1/status 2>/dev/null && break; sleep 1; done
+  expect: '"status": ?"operational"'
+"PhotoPrism: admin logs in with the generated password":
+  run: >-
+    curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$(cat /var/lib/photoprism/admin-password)\"}"
+    http://127.0.0.1:2342/api/v1/session
+  expect: '"access_token": ?"[a-z0-9]'

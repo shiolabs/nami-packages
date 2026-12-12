@@ -1,0 +1,36 @@
+# Sonarr: finds, downloads and sorts TV series through Usenet and BitTorrent
+# download clients.
+#
+# Sets up (system.nami.yaml):
+#   sonarr.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/sonarr (config.xml with its API key,
+#     generated on first start; SQLite databases); HTTP on 127.0.0.1:8989
+#   /etc/homelab/services.d/sonarr.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:8989 and choose how to sign in (Settings > General).
+# The service user reads and writes only folders it may: give it a shared
+# group for your media folders, or use the media-stack package, which sets
+# that up. For other computers, serve it behind Caddy.
+services:
+  - sonarr:
+      run: Sonarr -nobrowser -data=/var/lib/sonarr
+      env:
+        HOME: /var/lib/sonarr
+        SONARR__SERVER__BINDADDRESS: 127.0.0.1
+        SONARR__SERVER__PORT: "8989"
+        SONARR__LOG__ANALYTICSENABLED: "False"
+        SONARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/sonarr.json:
+    content:
+      name: Sonarr
+      host: sonarr
+      port: 8989
+      icon: sonarr
+      check: /ping
+      data:
+        - /var/lib/sonarr
+    restarts: homelab-sync.service

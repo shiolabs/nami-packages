@@ -1,0 +1,11 @@
+"Sonarr: sonarr.service runs":
+  run: systemctl is-active sonarr.service
+  expect: "^active$"
+"Sonarr: it answers":
+  run: for i in $(seq 120); do curl -fsS http://127.0.0.1:8989/ping 2>/dev/null && break; sleep 1; done
+  expect: '"status": ?"OK"'
+"Sonarr: its API answers with the key it made":
+  run: >-
+    key=$(grep -o '<ApiKey>[^<]*' /var/lib/sonarr/config.xml | cut -d'>' -f2);
+    curl -fsS -H "X-Api-Key: $key" http://127.0.0.1:8989/api/v3/system/status
+  expect: '"appName": ?"Sonarr"'

@@ -1,0 +1,11 @@
+"Transmission: transmission.service runs":
+  run: systemctl is-active transmission.service
+  expect: "^active$"
+"Transmission: its RPC answers":
+  run: >-
+    for i in $(seq 60); do id=$(curl -sS -D - -o /dev/null http://127.0.0.1:9091/transmission/rpc 2>/dev/null | grep -i '^X-Transmission-Session-Id' | tr -d '\r' | cut -d' ' -f2) && [ -n "$id" ] && break; sleep 1; done;
+    curl -fsS -H "X-Transmission-Session-Id: $id" -d '{"method":"session-get","arguments":{"fields":["version","download-dir"]}}' http://127.0.0.1:9091/transmission/rpc
+  expect: '"download-dir": ?"/var/lib/transmission/downloads".*"result": ?"success"|"result": ?"success".*"download-dir"'
+"Transmission: its web page":
+  run: curl -fsSL http://127.0.0.1:9091/transmission/web/ | grep -o '<title>[^<]*'
+  expect: "Transmission"

@@ -1,0 +1,9 @@
+"Bazarr: bazarr.service runs":
+  run: systemctl is-active bazarr.service
+  expect: "^active$"
+"Bazarr: its API answers with the key it made":
+  run: >-
+    for i in $(seq 120); do
+    key=$(sed -n '/^auth:/,/^[a-z]/s/^  apikey: *//p' /var/lib/bazarr/config/config.yaml 2>/dev/null | tr -d "'\"");
+    [ -n "$key" ] && curl -fsS -H "X-API-KEY: $key" http://127.0.0.1:6767/api/system/status 2>/dev/null && break; sleep 1; done
+  expect: '"bazarr_version":'

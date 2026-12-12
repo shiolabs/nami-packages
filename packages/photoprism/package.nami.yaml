@@ -1,0 +1,58 @@
+# PhotoPrism: photo and video library in the browser, with search, faces,
+# places and albums.
+#
+# Sets up (system.nami.yaml):
+#   photoprism.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); its index, thumbnails and settings in
+#     /var/lib/photoprism/storage (SQLite database); photos in
+#     /var/lib/photoprism/originals, uploads to its import/ folder; HTTP on
+#     127.0.0.1:2342
+#   /var/lib/photoprism/admin-password: the generated password of its user
+#     admin (root only), made on first start
+#   /etc/homelab/services.d/photoprism.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Log in at http://localhost:2342 as admin (`sudo cat` the password file),
+# then index your photos (Library > Index). To use a folder you already
+# have, readable by the service user, in system.nami.yaml:
+#
+#   services:
+#     - photoprism:
+#         env:
+#           PHOTOPRISM_ORIGINALS_PATH: /srv/photos
+#
+# For other computers, serve it behind Caddy and set PHOTOPRISM_SITE_URL.
+services:
+  - photoprism:
+      script: |
+        d=/var/lib/photoprism
+        [ -s $d/admin-password ] || (umask 077; head -c 18 /dev/urandom | base64 | tr -d '/+\n' > $d/admin-password)
+        PHOTOPRISM_ADMIN_PASSWORD=$(cat $d/admin-password)
+        export PHOTOPRISM_ADMIN_PASSWORD
+        mkdir -p $d/storage $d/originals $d/import
+        exec photoprism start
+      env:
+        HOME: /var/lib/photoprism
+        PHOTOPRISM_ADMIN_USER: admin
+        PHOTOPRISM_HTTP_HOST: 127.0.0.1
+        PHOTOPRISM_HTTP_PORT: "2342"
+        PHOTOPRISM_SITE_URL: http://localhost:2342/
+        PHOTOPRISM_DATABASE_DRIVER: sqlite
+        PHOTOPRISM_STORAGE_PATH: /var/lib/photoprism/storage
+        PHOTOPRISM_ORIGINALS_PATH: /var/lib/photoprism/originals
+        PHOTOPRISM_IMPORT_PATH: /var/lib/photoprism/import
+        PHOTOPRISM_DISABLE_TLS: "true"
+        PHOTOPRISM_DISABLE_SETTINGS: "false"
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/photoprism.json:
+    content:
+      name: PhotoPrism
+      host: photos
+      port: 2342
+      icon: photoprism
+      check: /api/v1/status
+      data:
+        - /var/lib/photoprism
+    restarts: homelab-sync.service

@@ -1,0 +1,11 @@
+"Lidarr: lidarr.service runs":
+  run: systemctl is-active lidarr.service
+  expect: "^active$"
+"Lidarr: it answers":
+  run: for i in $(seq 120); do curl -fsS http://127.0.0.1:8686/ping 2>/dev/null && break; sleep 1; done
+  expect: '"status": ?"OK"'
+"Lidarr: its API answers with the key it made":
+  run: >-
+    key=$(grep -o '<ApiKey>[^<]*' /var/lib/lidarr/config.xml | cut -d'>' -f2);
+    curl -fsS -H "X-Api-Key: $key" http://127.0.0.1:8686/api/v1/system/status
+  expect: '"appName": ?"Lidarr"'

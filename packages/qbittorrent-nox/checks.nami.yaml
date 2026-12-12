@@ -1,0 +1,14 @@
+"qBittorrent: qbittorrent-nox.service runs":
+  run: systemctl is-active qbittorrent-nox.service
+  expect: "^active$"
+"qBittorrent: its web page answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8090/ | grep -o '<title>[^<]*' && break; sleep 1; done
+  expect: "qBittorrent"
+"qBittorrent: admin logs in with the generated password":
+  run: >-
+    curl -fsS -c /tmp/qbt.cookies --data-urlencode username=admin --data-urlencode "password=$(cat /var/lib/qbittorrent-nox/webui-password)"
+    http://127.0.0.1:8090/api/v2/auth/login && echo && curl -fsS -b /tmp/qbt.cookies http://127.0.0.1:8090/api/v2/app/version
+  expect: "^v[0-9]"
+"qBittorrent: a wrong password doesn't":
+  run: curl -sS --data-urlencode username=admin --data-urlencode password=wrong http://127.0.0.1:8090/api/v2/auth/login
+  expect: "^(Fails|Unauthorized)"

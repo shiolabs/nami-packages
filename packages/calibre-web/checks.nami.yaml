@@ -1,0 +1,14 @@
+"Calibre-Web: calibre-web.service runs":
+  run: systemctl is-active calibre-web.service
+  expect: "^active$"
+"Calibre-Web: its login page answers":
+  run: for i in $(seq 90); do curl -fsSL http://127.0.0.1:8083/login 2>/dev/null | grep -o '<title>[^<]*' && break; sleep 1; done
+  expect: "Calibre-Web"
+"Calibre-Web: admin logs in with the generated password":
+  run: >-
+    j=/tmp/cw.cookies; rm -f $j;
+    csrf=$(curl -fsS -c $j -b $j http://127.0.0.1:8083/login | grep -o 'name="csrf_token" value="[^"]*' | sed 's/.*value="//');
+    curl -sS -c $j -b $j -o /dev/null -w '%{redirect_url}\n' --data-urlencode "csrf_token=$csrf" --data-urlencode username=admin
+    --data-urlencode "password=$(cat /var/lib/calibre-web/admin-password)" --data-urlencode remember_me=on --data-urlencode submit=
+    http://127.0.0.1:8083/login
+  expect: "^http://127.0.0.1:8083/$"

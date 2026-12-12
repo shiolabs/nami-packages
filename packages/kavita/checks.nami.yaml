@@ -1,0 +1,12 @@
+"Kavita: kavita.service runs":
+  run: systemctl is-active kavita.service
+  expect: "^active$"
+"Kavita: it answers":
+  run: for i in $(seq 120); do curl -fsS http://127.0.0.1:5000/api/health 2>/dev/null && echo && break; sleep 1; done
+  expect: "."
+"Kavita: it waits for its first account":
+  run: curl -fsS http://127.0.0.1:5000/api/admin/exists
+  expect: "^false$"
+"Kavita: its web reader":
+  run: curl -fsS http://127.0.0.1:5000/ | grep -o '<title>[^<]*'
+  expect: "Kavita"

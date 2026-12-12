@@ -1,0 +1,71 @@
+# qBittorrent: BitTorrent client, run as a service with its web page (no
+# desktop window).
+#
+# Sets up (system.nami.yaml):
+#   qbittorrent-nox.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); settings in /var/lib/qbittorrent-nox,
+#     downloads in /var/lib/qbittorrent-nox/downloads; web page and API on
+#     127.0.0.1:8090; BitTorrent on port 6881, all addresses
+#   /var/lib/qbittorrent-nox/webui-password: the generated password of the
+#     web page's user admin (root only); set on first start
+#   /etc/firewall/allow.d/qbittorrent-nox.conf: tcp and udp 6881 (namiOS's
+#     firewall)
+#   + openssl (the password's hash)
+#   /etc/homelab/services.d/qbittorrent-nox.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Log in at http://localhost:8090 as admin (`sudo cat` the password file).
+# Settings you change there are kept in its data folder. For other
+# computers, serve the web page behind Caddy.
+packages:
+  - openssl
+services:
+  - qbittorrent-nox:
+      script: |
+        d=/var/lib/qbittorrent-nox
+        conf=$d/qBittorrent/config/qBittorrent.conf
+        if [ ! -s "$conf" ]; then
+          umask 077
+          mkdir -p "$(dirname "$conf")" $d/downloads
+          head -c 18 /dev/urandom | base64 | tr -d '/+\n' > $d/webui-password
+          # qBittorrent's password hash: PBKDF2-SHA512, 100000 rounds, 16-byte salt.
+          head -c 16 /dev/urandom > $d/.salt
+          hash=$(openssl kdf -keylen 64 -kdfopt digest:SHA512 -kdfopt iter:100000 \
+            -kdfopt "pass:$(cat $d/webui-password)" -kdfopt "hexsalt:$(od -An -tx1 $d/.salt | tr -d ' \n')" \
+            -binary PBKDF2 | base64 -w0)
+          cat > "$conf" <<CONF
+        [BitTorrent]
+        Session\DefaultSavePath=$d/downloads
+        Session\Port=6881
+        [LegalNotice]
+        Accepted=true
+        [Preferences]
+        WebUI\Address=127.0.0.1
+        WebUI\Port=8090
+        WebUI\Username=admin
+        WebUI\Password_PBKDF2="@ByteArray($(base64 -w0 < $d/.salt):$hash)"
+        CONF
+          rm $d/.salt
+        fi
+        exec qbittorrent-nox --profile=$d --confirm-legal-notice
+      env:
+        HOME: /var/lib/qbittorrent-nox
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/qbittorrent-nox.json:
+    content:
+      name: qBittorrent
+      host: qbittorrent
+      port: 8090
+      icon: qbittorrent
+      check: /
+      data:
+        - /var/lib/qbittorrent-nox
+    restarts: homelab-sync.service
+  /etc/firewall/allow.d/qbittorrent-nox.conf:
+    content: |
+      [allow]
+      BitTorrent = tcp 6881
+      BitTorrent = udp 6881
+    restarts: firewall.service

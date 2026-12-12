@@ -1,0 +1,9 @@
+"Audiobookshelf: audiobookshelf.service runs":
+  run: systemctl is-active audiobookshelf.service
+  expect: "^active$"
+"Audiobookshelf: it answers":
+  run: for i in $(seq 90); do curl -fsS http://127.0.0.1:13378/ping 2>/dev/null && break; sleep 1; done
+  expect: '"success": ?true'
+"Audiobookshelf: it waits for its first account":
+  run: curl -fsS http://127.0.0.1:13378/status
+  expect: '"isInit": ?false'

@@ -1,0 +1,39 @@
+# Kavita: reading server for books, comics and manga, with a web reader.
+#
+# Sets up (system.nami.yaml):
+#   kavita.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/kavita (config/appsettings.json
+#     with a token key generated on first start; SQLite database, covers);
+#     HTTP on 127.0.0.1:5000
+#   /etc/homelab/services.d/kavita.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Make the first account, the admin, at http://localhost:5000, then add a
+# library. The service user reads only world-readable folders: keep books
+# in one such as /srv/media/books. For other computers, serve it behind Caddy.
+services:
+  - kavita:
+      script: |
+        cd /var/lib/kavita
+        mkdir -p config
+        if [ ! -s config/appsettings.json ]; then
+          umask 077
+          key=$(head -c 64 /dev/urandom | base64 -w0)
+          printf '{"TokenKey": "%s", "Port": 5000, "IpAddresses": "127.0.0.1"}\n' "$key" > config/appsettings.json
+        fi
+        exec kavita
+      env:
+        HOME: /var/lib/kavita
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/kavita.json:
+    content:
+      name: Kavita
+      host: kavita
+      port: 5000
+      icon: kavita
+      check: /api/health
+      data:
+        - /var/lib/kavita
+    restarts: homelab-sync.service

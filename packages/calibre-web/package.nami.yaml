@@ -1,0 +1,43 @@
+# Calibre-Web: web page for browsing, reading and downloading the books in
+# a Calibre library.
+#
+# Sets up (system.nami.yaml):
+#   calibre-web.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); its settings and users in
+#     /var/lib/calibre-web (app.db); HTTP on 127.0.0.1:8083
+#   /var/lib/calibre-web/admin-password: the generated password of its user
+#     admin (root only), set on first start
+#   /etc/homelab/services.d/calibre-web.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Log in at http://localhost:8083 as admin (`sudo cat` the password file),
+# then point it at your Calibre library's folder (the one with
+# metadata.db), which the service user must be able to read and write.
+# For other computers, serve it behind Caddy.
+services:
+  - calibre-web:
+      script: |
+        d=/var/lib/calibre-web
+        if [ ! -e $d/.admin-password-set ]; then
+          # Its rules want a digit, a lower and an upper case letter and a sign.
+          [ -s $d/admin-password ] || (umask 077; echo "$(head -c 15 /dev/urandom | base64 | tr -d '/+\n')-Aa1" > $d/admin-password)
+          calibre-web -p $d/app.db -g $d/gdrive.db -s "admin:$(cat $d/admin-password)" | grep -q changed \
+            && touch $d/.admin-password-set || rm -f $d/admin-password
+        fi
+        exec calibre-web -p $d/app.db -g $d/gdrive.db -i 127.0.0.1
+      env:
+        HOME: /var/lib/calibre-web
+        CALIBRE_DBPATH: /var/lib/calibre-web
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/calibre-web.json:
+    content:
+      name: Calibre-Web
+      host: books
+      port: 8083
+      icon: calibre-web
+      check: /login
+      data:
+        - /var/lib/calibre-web
+    restarts: homelab-sync.service

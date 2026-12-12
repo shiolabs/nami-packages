@@ -1,0 +1,11 @@
+"Radarr: radarr.service runs":
+  run: systemctl is-active radarr.service
+  expect: "^active$"
+"Radarr: it answers":
+  run: for i in $(seq 120); do curl -fsS http://127.0.0.1:7878/ping 2>/dev/null && break; sleep 1; done
+  expect: '"status": ?"OK"'
+"Radarr: its API answers with the key it made":
+  run: >-
+    key=$(grep -o '<ApiKey>[^<]*' /var/lib/radarr/config.xml | cut -d'>' -f2);
+    curl -fsS -H "X-Api-Key: $key" http://127.0.0.1:7878/api/v3/system/status
+  expect: '"appName": ?"Radarr"'

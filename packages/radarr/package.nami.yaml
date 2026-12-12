@@ -1,0 +1,36 @@
+# Radarr: finds, downloads and sorts films through Usenet and BitTorrent
+# download clients.
+#
+# Sets up (system.nami.yaml):
+#   radarr.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/radarr (config.xml with its API key,
+#     generated on first start; SQLite databases); HTTP on 127.0.0.1:7878
+#   /etc/homelab/services.d/radarr.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:7878 and choose how to sign in (Settings > General).
+# The service user reads and writes only folders it may: give it a shared
+# group for your media folders, or use the media-stack package, which sets
+# that up. For other computers, serve it behind Caddy.
+services:
+  - radarr:
+      run: Radarr -nobrowser -data=/var/lib/radarr
+      env:
+        HOME: /var/lib/radarr
+        RADARR__SERVER__BINDADDRESS: 127.0.0.1
+        RADARR__SERVER__PORT: "7878"
+        RADARR__LOG__ANALYTICSENABLED: "False"
+        RADARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/radarr.json:
+    content:
+      name: Radarr
+      host: radarr
+      port: 7878
+      icon: radarr
+      check: /ping
+      data:
+        - /var/lib/radarr
+    restarts: homelab-sync.service

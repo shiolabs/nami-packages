@@ -1,0 +1,34 @@
+# Seerr: request page for films and series, for Jellyfin, Plex or Emby,
+# passing requests on to Radarr and Sonarr (Jellyseerr's successor).
+#
+# Sets up (system.nami.yaml):
+#   seerr.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/seerr (settings.json, SQLite
+#     database); HTTP on 127.0.0.1:5055
+#   /etc/homelab/services.d/seerr.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:5055 and follow its setup: sign in with your media
+# server's admin account, then add Radarr and Sonarr. For other computers,
+# serve it behind Caddy.
+services:
+  - seerr:
+      run: seerr
+      env:
+        HOME: /var/lib/seerr
+        HOST: 127.0.0.1
+        PORT: "5055"
+        CONFIG_DIRECTORY: /var/lib/seerr
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/seerr.json:
+    content:
+      name: Seerr
+      host: seerr
+      port: 5055
+      icon: jellyseerr
+      check: /api/v1/status
+      data:
+        - /var/lib/seerr
+    restarts: homelab-sync.service
