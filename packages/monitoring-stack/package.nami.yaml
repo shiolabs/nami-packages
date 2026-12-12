@@ -1,0 +1,198 @@
+# Monitoring stack: Prometheus, the node exporter, Loki, Grafana Alloy and
+# Grafana, wired together: this computer's metrics and its journal in
+# Grafana, with a dashboard.
+#
+# Sets up (system.nami.yaml), each a systemd system unit, enabled at boot,
+# run as a dynamic user (DynamicUser), on 127.0.0.1:
+#   prometheus.service: port 9090; data in /var/lib/prometheus, kept 30
+#     days; scrapes itself and the node exporter every 15 s
+#     (/etc/prometheus/prometheus.yml)
+#   prometheus-node-exporter.service: port 9100; this computer's metrics
+#   loki.service: port 3100 (gRPC 9095); logs in /var/lib/loki, kept 30
+#     days (/etc/loki/config.yaml)
+#   alloy.service: port 12345; sends the systemd journal to Loki, each
+#     line labelled with its unit (/etc/alloy/config.alloy); reads the
+#     journal as the group systemd-journal
+#   grafana.service: port 3030; data in /var/lib/grafana; admin's password
+#     generated on first start in /var/lib/grafana/admin-password (root
+#     only); data sources Prometheus and Loki, and the dashboard "This
+#     computer" (CPU, memory, disks, network, the journal), from
+#     /etc/grafana/provisioning and /etc/grafana/dashboards
+#   Each service restarts when one of its files changes.
+#
+# Open http://localhost:3030 and log in as admin (`sudo cat` the password
+# file); the dashboard is under Dashboards. More scrape targets go in
+# prometheus.yml's scrape_configs, in system.nami.yaml (your list replaces
+# this one: keep its two jobs in it). This stack runs its own prometheus,
+# prometheus-node-exporter, grafana-loki and grafana services: don't list
+# those packages beside it.
+#
+# For other computers, serve Grafana behind Caddy, for example
+#
+#   /etc/caddy/sites/grafana.caddy:
+#     content: |
+#       grafana.example.org {
+#         reverse_proxy localhost:3030
+#       }
+#     restarts: caddy.service
+#
+# and set root_url under grafana's /etc/grafana/grafana.ini: server:.
+packages:
+  - nixpkgs:prometheus
+  - nixpkgs:prometheus-node-exporter
+  - nixpkgs:grafana-loki
+  - nixpkgs:grafana-alloy
+  - nixpkgs:grafana
+services:
+  - prometheus:
+      run: >-
+        prometheus --config.file=/etc/prometheus/prometheus.yml
+        --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=30d
+        --web.listen-address=127.0.0.1:9090
+      env:
+        HOME: /var/lib/prometheus
+      after:
+        - network-online.target
+      /etc/prometheus/prometheus.yml:
+        global:
+          scrape_interval: 15s
+        scrape_configs:
+          - job_name: prometheus
+            static_configs:
+              - targets: ["127.0.0.1:9090"]
+          - job_name: node
+            static_configs:
+              - targets: ["127.0.0.1:9100"]
+  - prometheus-node-exporter:
+      run: node_exporter --web.listen-address=127.0.0.1:9100
+      after:
+        - network-online.target
+  - loki:
+      run: loki -config.file=/etc/loki/config.yaml
+      env:
+        HOME: /var/lib/loki
+      after:
+        - network-online.target
+      /etc/loki/config.yaml:
+        auth_enabled: false
+        server:
+          http_listen_address: 127.0.0.1
+          http_listen_port: 3100
+          grpc_listen_address: 127.0.0.1
+          grpc_listen_port: 9095
+        common:
+          instance_addr: 127.0.0.1
+          path_prefix: /var/lib/loki
+          replication_factor: 1
+          ring:
+            kvstore:
+              store: inmemory
+          storage:
+            filesystem:
+              chunks_directory: /var/lib/loki/chunks
+              rules_directory: /var/lib/loki/rules
+        schema_config:
+          configs:
+            - from: "2024-01-01"
+              store: tsdb
+              object_store: filesystem
+              schema: v13
+              index:
+                prefix: index_
+                period: 24h
+        limits_config:
+          retention_period: 720h
+        compactor:
+          working_directory: /var/lib/loki/compactor
+          retention_enabled: true
+          delete_request_store: filesystem
+        analytics:
+          reporting_enabled: false
+  - alloy:
+      run: >-
+        alloy run /etc/alloy/config.alloy --storage.path=/var/lib/alloy
+        --server.http.listen-addr=127.0.0.1:12345 --disable-reporting
+      env:
+        HOME: /var/lib/alloy
+      after:
+        - loki.service
+        - network-online.target
+      systemd:
+        Service:
+          SupplementaryGroups: systemd-journal
+      /etc/alloy/config.alloy: |
+        loki.relabel "journal" {
+          forward_to = []
+          rule {
+            source_labels = ["__journal__systemd_unit"]
+            target_label  = "unit"
+          }
+        }
+        loki.source.journal "journal" {
+          forward_to    = [loki.write.local.receiver]
+          relabel_rules = loki.relabel.journal.rules
+          labels        = {job = "journal"}
+        }
+        loki.write "local" {
+          endpoint {
+            url = "http://127.0.0.1:3100/loki/api/v1/push"
+          }
+        }
+  - grafana:
+      script: |
+        d=/var/lib/grafana
+        (umask 077
+         [ -s $d/admin-password ] || head -c 18 /dev/urandom | base64 | tr -d '\n' > $d/admin-password
+         [ -s $d/secret-key ] || head -c 32 /dev/urandom | base64 | tr -d '\n' > $d/secret-key)
+        # (Grafana reads the admin password at its first start, when it makes its database.)
+        GF_SECURITY_ADMIN_PASSWORD=$(cat $d/admin-password) GF_SECURITY_SECRET_KEY=$(cat $d/secret-key)
+        export GF_SECURITY_ADMIN_PASSWORD GF_SECURITY_SECRET_KEY
+        home=$(dirname "$(dirname "$(readlink -f "$(command -v grafana)")")")/share/grafana
+        exec grafana server --homepath "$home" --config /etc/grafana/grafana.ini
+      env:
+        HOME: /var/lib/grafana
+      after:
+        - prometheus.service
+        - loki.service
+        - network-online.target
+      /etc/grafana/grafana.ini:
+        server:
+          http_addr: 127.0.0.1
+          http_port: 3030
+          root_url: http://localhost:3030/
+        paths:
+          data: /var/lib/grafana
+          logs: /var/lib/grafana/log
+          plugins: /var/lib/grafana/plugins
+          provisioning: /etc/grafana/provisioning
+        users:
+          allow_sign_up: false
+        analytics:
+          reporting_enabled: false
+          check_for_updates: false
+          check_for_plugin_updates: false
+        security:
+          admin_user: admin
+      /etc/grafana/provisioning/datasources/monitoring-stack.yaml:
+        apiVersion: 1
+        datasources:
+          - name: Prometheus
+            uid: prometheus
+            type: prometheus
+            access: proxy
+            url: http://127.0.0.1:9090
+            isDefault: true
+          - name: Loki
+            uid: loki
+            type: loki
+            access: proxy
+            url: http://127.0.0.1:3100
+      /etc/grafana/provisioning/dashboards/monitoring-stack.yaml:
+        apiVersion: 1
+        providers:
+          - name: monitoring-stack
+            type: file
+            options:
+              path: /etc/grafana/dashboards
+      /etc/grafana/dashboards/node.json:
+        source: ./node-dashboard.json

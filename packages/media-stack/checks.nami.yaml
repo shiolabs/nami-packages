@@ -1,0 +1,94 @@
+"Media stack: every app runs":
+  run: >-
+    for s in jellyfin qbittorrent-nox radarr sonarr lidarr prowlarr bazarr seerr unpackerr; do
+    echo "$s $(systemctl is-active $s.service)"; done | grep -v ' active$' || echo all active
+  expect: "^all active$"
+"Media stack: its folders are setgid to the group media":
+  run: stat -c '%A %G %n' /srv/media /srv/media/downloads/movies /srv/media/movies | awk '{print $1, $2}' | sort -u
+  expect: "^drwxrwsr-x media$"
+"Media stack: the wiring finishes":
+  run: >-
+    for i in $(seq 1200); do s=$(systemctl show -p ActiveState --value media-stack-wire.service);
+    [ "$s" = active ] || [ "$s" = failed ] && break; sleep 1; done; echo "$s";
+    journalctl -u media-stack-wire.service -b --no-pager -o cat | tail -30
+  expect: "^active$"
+"Media stack: Radarr, Sonarr and Lidarr have qBittorrent as their download client":
+  run: >-
+    for a in radarr:7878:v3 sonarr:8989:v3 lidarr:8686:v1; do IFS=: read n p v <<<"$a";
+    k=$(sed -n 's:.*<ApiKey>\([^<]*\)</ApiKey>.*:\1:p' /var/lib/$n/config.xml);
+    curl -fsS -H "X-Api-Key: $k" http://127.0.0.1:$p/api/$v/downloadclient | jq -r --arg n $n '.[] | select(.enable) | "\($n) \(.implementation) \(.fields[] | select(.name == "port") | .value)"';
+    done | tr '\n' ' '
+  expect: "^radarr QBittorrent 8090 sonarr QBittorrent 8090 lidarr QBittorrent 8090 $"
+"Media stack: their root folders are in /srv/media":
+  run: >-
+    for a in radarr:7878:v3 sonarr:8989:v3 lidarr:8686:v1; do IFS=: read n p v <<<"$a";
+    k=$(sed -n 's:.*<ApiKey>\([^<]*\)</ApiKey>.*:\1:p' /var/lib/$n/config.xml);
+    curl -fsS -H "X-Api-Key: $k" http://127.0.0.1:$p/api/$v/rootfolder | jq -r '.[].path'; done | tr '\n' ' '
+  expect: "^/srv/media/movies/? /srv/media/tv/? /srv/media/music/? $"
+"Media stack: Prowlarr has Radarr, Sonarr and Lidarr as its apps":
+  run: >-
+    k=$(sed -n 's:.*<ApiKey>\([^<]*\)</ApiKey>.*:\1:p' /var/lib/prowlarr/config.xml);
+    curl -fsS -H "X-Api-Key: $k" http://127.0.0.1:9696/api/v1/applications | jq -r '[.[].implementation] | sort | join(" ")'
+  expect: "^Lidarr Radarr Sonarr$"
+"Media stack: Prowlarr reaches them":
+  run: >-
+    k=$(sed -n 's:.*<ApiKey>\([^<]*\)</ApiKey>.*:\1:p' /var/lib/prowlarr/config.xml);
+    for id in $(curl -fsS -H "X-Api-Key: $k" http://127.0.0.1:9696/api/v1/applications | jq '.[].id'); do
+    curl -fsS -H "X-Api-Key: $k" http://127.0.0.1:9696/api/v1/applications/$id | curl -sS -o /dev/null -w '%{http_code} ' -H "X-Api-Key: $k" -H 'Content-Type: application/json' -d @- http://127.0.0.1:9696/api/v1/applications/test; done
+  expect: "^200 200 200 $"
+"Media stack: Bazarr uses Sonarr and Radarr":
+  run: >-
+    k=$(sed -n '/^auth:/,/^[a-z]/s/^  apikey: *//p' /var/lib/bazarr/config/config.yaml | tr -d "'\"");
+    curl -fsS -H "X-API-KEY: $k" http://127.0.0.1:6767/api/system/settings | jq -r '"\(.general.use_sonarr) \(.general.use_radarr) \(.sonarr.port) \(.radarr.port)"'
+  expect: "^true true 8989 7878$"
+"Media stack: Jellyfin has its libraries":
+  run: >-
+    pw=$(cat /var/lib/media-stack/jellyfin-admin-password);
+    t=$(curl -fsS -X POST -H 'Content-Type: application/json' -H 'Authorization: MediaBrowser Client="check", Device="check", DeviceId="check", Version="1"'
+    http://127.0.0.1:8096/Users/AuthenticateByName -d "{\"Username\":\"admin\",\"Pw\":\"$pw\"}" | jq -r .AccessToken);
+    curl -fsS -H "Authorization: MediaBrowser Token=\"$t\"" http://127.0.0.1:8096/Library/VirtualFolders | jq -r '[.[].Locations[]] | sort | join(" ")'
+  expect: "^/srv/media/movies /srv/media/music /srv/media/tv$"
+"Media stack: Seerr is set up with Jellyfin, Radarr and Sonarr":
+  run: >-
+    c=$(mktemp); pw=$(cat /var/lib/media-stack/jellyfin-admin-password);
+    curl -fsS -c $c -H 'Content-Type: application/json' http://127.0.0.1:5055/api/v1/auth/jellyfin -d "{\"username\":\"admin\",\"password\":\"$pw\"}" >/dev/null;
+    echo "$(curl -fsS http://127.0.0.1:5055/api/v1/settings/public | jq -r .initialized)
+    $(curl -fsS -b $c http://127.0.0.1:5055/api/v1/settings/radarr | jq -r '.[].port')
+    $(curl -fsS -b $c http://127.0.0.1:5055/api/v1/settings/sonarr | jq -r '.[].port')"
+  expect: "^true 7878 8989$"
+"Media stack: running the wiring again changes nothing":
+  run: >-
+    systemctl restart media-stack-wire.service;
+    journalctl -b --no-pager -o cat _SYSTEMD_INVOCATION_ID=$(systemctl show -p InvocationID --value media-stack-wire.service) | grep '^media-stack:' | tr '\n' ' '
+  expect: "^media-stack: wired $"
+"Media stack: a download is hardlinked into the library by Radarr's user":
+  run: >-
+    f=/srv/media/downloads/movies/nami-check.mkv l=/srv/media/movies/nami-check.mkv; rm -f $f $l;
+    u() { systemd-run --wait --pipe --quiet -p DynamicUser=yes -p User=$1 -p SupplementaryGroups=media -p UMask=0002 -p ReadWritePaths=/srv/media "${@:2}"; };
+    u qbittorrent-nox sh -c "echo film > $f" && u radarr ln $f $l &&
+    stat -c '%i %h %G %A' $f $l | sort -u
+  expect: "^[0-9]+ 2 media -rw-rw-r--$"
+"Media stack: through the VPN, qBittorrent's namespace has the tunnel as its only way out":
+  # A WireGuard peer of its own, in a namespace (peer) beside it, stands in for a VPN provider.
+  run: >-
+    ip netns del peer 2>/dev/null; ip link del vpeer0 2>/dev/null;
+    ip netns add peer; ip link add vpeer0 type veth peer name vpeer1 netns peer;
+    ip addr add 10.97.0.1/30 dev vpeer0; ip link set vpeer0 up;
+    nsenter --net=/run/netns/peer ip addr add 10.97.0.2/30 dev vpeer1; nsenter --net=/run/netns/peer ip link set vpeer1 up; nsenter --net=/run/netns/peer ip link set lo up;
+    k1=$(wg genkey); k2=$(wg genkey); p1=$(echo $k1 | wg pubkey); p2=$(echo $k2 | wg pubkey);
+    nsenter --net=/run/netns/peer ip link add wgp type wireguard; echo $k2 > /tmp/k2;
+    nsenter --net=/run/netns/peer wg set wgp listen-port 51820 private-key /tmp/k2 peer $p1 allowed-ips 10.98.0.2/32;
+    nsenter --net=/run/netns/peer ip addr add 10.98.0.1/24 dev wgp; nsenter --net=/run/netns/peer ip link set wgp up;
+    mkdir -p /etc/media-stack;
+    (umask 077; printf '[Interface]\nPrivateKey = %s\nAddress = 10.98.0.2/32\nDNS = 10.98.0.1\n\n[Peer]\nPublicKey = %s\nEndpoint = 10.97.0.2:51820\nAllowedIPs = 0.0.0.0/0\n' $k1 $p2 > /etc/media-stack/wg0.conf);
+    systemctl restart media-stack-vpn.service;
+    for i in $(seq 30); do nsenter --net=/run/netns/media-vpn ip route 2>/dev/null | grep -q default && break; sleep 1; done;
+    r="links: $(nsenter --net=/run/netns/media-vpn ip -o link | awk -F': ' '{print $2}' | sort | tr '\n' ' ')";
+    r="$r| routes: $(nsenter --net=/run/netns/media-vpn ip route | tr '\n' ' ')";
+    nsenter --net=/run/netns/media-vpn ping -c1 -W3 10.98.0.1 >/dev/null && r="$r| tunnel up";
+    nsenter --net=/run/netns/peer ip link del wgp;
+    nsenter --net=/run/netns/media-vpn curl -sS -m 5 -o /dev/null http://10.97.0.1/ 2>/dev/null || r="$r| tunnel down: no way out";
+    systemctl stop media-stack-vpn.service; rm -f /etc/media-stack/wg0.conf /tmp/k2; ip netns del peer; ip link del vpeer0 2>/dev/null;
+    ip netns list | grep -q media-vpn || r="$r| namespace gone";
+    echo "$r"
+  expect: "^links: lo wg-media \\| routes: default dev wg-media scope link +\\| tunnel up\\| tunnel down: no way out\\| namespace gone$"

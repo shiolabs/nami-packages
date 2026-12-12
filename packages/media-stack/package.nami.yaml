@@ -1,0 +1,336 @@
+# Media stack: Jellyfin, qBittorrent, Radarr, Sonarr, Lidarr, Prowlarr,
+# Bazarr, Seerr and Unpackerr, set up to work together with one folder
+# layout. No containers: each runs as a systemd service.
+#
+# Sets up (system.nami.yaml):
+#   media-stack-folders.service: makes the group media and, setgid to it
+#     (2775 root:media), /srv/media/{downloads/{tv,movies,music,books},
+#     tv,movies,music,books}: downloads and the library on one file system,
+#     so a finished download is hardlinked into the library, not copied
+#   The apps, each a systemd system unit, enabled at boot, run as a dynamic
+#   user (DynamicUser) in the group media (SupplementaryGroups), with umask
+#   002 (their files stay group-writable) and write access to /srv/media:
+#     jellyfin.service: HTTP on port 8096, all addresses; data in
+#       /var/lib/jellyfin, cache in /var/cache/jellyfin
+#     qbittorrent-nox.service: web page on 127.0.0.1:8090 (user admin, its
+#       password generated in /var/lib/qbittorrent-nox/webui-password);
+#       BitTorrent on port 6881; saves to /srv/media/downloads/<category>
+#     radarr.service (127.0.0.1:7878), sonarr.service (127.0.0.1:8989),
+#       lidarr.service (127.0.0.1:8686), prowlarr.service (127.0.0.1:9696):
+#       data and their API keys in /var/lib/<app>
+#     bazarr.service: 127.0.0.1:6767; data in /var/lib/bazarr
+#     seerr.service: 127.0.0.1:5055; data in /var/lib/seerr
+#     unpackerr.service: unpacks finished downloads for Radarr, Sonarr and
+#       Lidarr
+#   media-stack-wire.service: at each start, after the apps, connects them
+#     through their own APIs, with the keys they generated (kept in their
+#     data folders and in /var/lib/media-stack, root only; none are in this
+#     file). It adds what's missing and changes nothing else:
+#     - qBittorrent: categories tv, movies, music, books, saving to
+#       /srv/media/downloads/<category>
+#     - Radarr, Sonarr, Lidarr: root folders /srv/media/movies, /srv/media/tv,
+#       /srv/media/music; qBittorrent as their download client
+#     - Prowlarr: Radarr, Sonarr and Lidarr as its apps (full sync)
+#     - Bazarr: Sonarr and Radarr
+#     - Unpackerr: Radarr, Sonarr and Lidarr
+#     - Jellyfin: its first-start setup, with the user admin (password
+#       generated in /var/lib/media-stack/jellyfin-admin-password) and the
+#       libraries Movies, Shows and Music on those folders
+#     - Seerr: signed in with Jellyfin's admin, its libraries, Radarr and
+#       Sonarr; its setup marked done
+#     `journalctl -u media-stack-wire` lists what it added.
+#   /etc/firewall/allow.d/media-stack.conf: tcp 8096, udp 7359 (Jellyfin),
+#     tcp and udp 6881 (BitTorrent) (namiOS's firewall)
+#   + jq, curl (the wiring); socat, wireguard-tools, iproute2, util-linux
+#     (the VPN)
+#
+# What's left for you:
+#   - In Prowlarr (http://localhost:9696), add your indexers: it hands them
+#     to Radarr, Sonarr and Lidarr.
+#   - In each app, choose how to sign in (Settings > General), and change
+#     the generated passwords if you like (`sudo cat` the files above).
+#   - In Bazarr (http://localhost:6767), choose your subtitle languages and
+#     providers.
+#
+# Downloads use this computer's own connection, unless you add a WireGuard
+# VPN for qBittorrent alone:
+#   1. Put your provider's WireGuard file at /etc/media-stack/wg0.conf
+#      (root only). media-stack-vpn.service then puts a network namespace,
+#      media-vpn, on it, whose only way out is the tunnel: when the tunnel
+#      is down, qBittorrent has no connection at all.
+#   2. Run qBittorrent in it, in system.nami.yaml:
+#
+#        services:
+#          - qbittorrent-nox:
+#              systemd:
+#                Unit:
+#                  BindsTo: media-stack-vpn.service
+#                  After: media-stack-vpn.service
+#                Service:
+#                  NetworkNamespacePath: /run/netns/media-vpn
+#                  BindReadOnlyPaths: /etc/netns/media-vpn/resolv.conf:/etc/resolv.conf
+#
+#   Its web page stays at 127.0.0.1:8090 for the apps (the VPN service
+#   passes it through a socket).
+#
+# For other computers, serve the apps behind Caddy, a file each in
+# system.nami.yaml, for example:
+#
+#   files:
+#     /etc/caddy/sites/jellyfin.caddy:
+#       content: |
+#         jellyfin.example.org {
+#           reverse_proxy localhost:8096
+#         }
+#       restarts: caddy.service
+#     # The same for seerr.example.org (5055), radarr (7878), sonarr (8989),
+#     # lidarr (8686), prowlarr (9696), bazarr (6767), qbittorrent (8090).
+#
+# This stack runs its own services of those names: don't list the
+# jellyfin, qbittorrent-nox, radarr, sonarr, lidarr, prowlarr, bazarr or
+# seerr packages beside it.
+packages:
+  - nixpkgs:jellyfin
+  - nixpkgs:qbittorrent-nox
+  - nixpkgs:radarr
+  - nixpkgs:sonarr
+  - nixpkgs:lidarr
+  - nixpkgs:prowlarr
+  - nixpkgs:bazarr
+  - nixpkgs:seerr
+  - nixpkgs:unpackerr
+  - nixpkgs:jq
+  - nixpkgs:curl
+  - nixpkgs:openssl
+  - nixpkgs:socat
+  - nixpkgs:wireguard-tools
+  - nixpkgs:iproute2
+  - nixpkgs:util-linux
+services:
+  - media-stack-folders:
+      description: The media stack's group and folders
+      user: root
+      script: |
+        getent group media >/dev/null || systemd-sysusers /etc/sysusers.d/media-stack.conf || groupadd -r media
+        for d in downloads downloads/tv downloads/movies downloads/music downloads/books tv movies music books; do
+          mkdir -p /srv/media/$d
+          chgrp media /srv/media/$d
+          chmod 2775 /srv/media/$d
+        done
+        chgrp media /srv/media && chmod 2775 /srv/media
+      restart: "no"
+      systemd:
+        Unit:
+          Before: jellyfin.service qbittorrent-nox.service radarr.service sonarr.service lidarr.service prowlarr.service bazarr.service seerr.service unpackerr.service
+        Service:
+          Type: oneshot
+          RemainAfterExit: "yes"
+      /etc/sysusers.d/media-stack.conf: |
+        g media -
+  - jellyfin:
+      run: jellyfin --datadir /var/lib/jellyfin --cachedir /var/cache/jellyfin
+      env:
+        HOME: /var/lib/jellyfin
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+          CacheDirectory: jellyfin
+  - qbittorrent-nox:
+      script: |
+        d=/var/lib/qbittorrent-nox
+        conf=$d/qBittorrent/config/qBittorrent.conf
+        if [ ! -s "$conf" ]; then
+          (umask 077
+          mkdir -p "$(dirname "$conf")"
+          head -c 18 /dev/urandom | base64 | tr -d '/+\n' > $d/webui-password
+          head -c 16 /dev/urandom > $d/.salt
+          hash=$(openssl kdf -keylen 64 -kdfopt digest:SHA512 -kdfopt iter:100000 \
+            -kdfopt "pass:$(cat $d/webui-password)" -kdfopt "hexsalt:$(od -An -tx1 $d/.salt | tr -d ' \n')" \
+            -binary PBKDF2 | base64 -w0)
+          cat > "$conf" <<CONF
+        [BitTorrent]
+        Session\DefaultSavePath=/srv/media/downloads
+        Session\Port=6881
+        [LegalNotice]
+        Accepted=true
+        [Preferences]
+        WebUI\Address=127.0.0.1
+        WebUI\Port=8090
+        WebUI\Username=admin
+        WebUI\Password_PBKDF2="@ByteArray($(base64 -w0 < $d/.salt):$hash)"
+        CONF
+          rm $d/.salt)
+        fi
+        exec qbittorrent-nox --profile=$d --confirm-legal-notice
+      env:
+        HOME: /var/lib/qbittorrent-nox
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+  - radarr:
+      run: Radarr -nobrowser -data=/var/lib/radarr
+      env:
+        HOME: /var/lib/radarr
+        RADARR__SERVER__BINDADDRESS: 127.0.0.1
+        RADARR__SERVER__PORT: "7878"
+        RADARR__LOG__ANALYTICSENABLED: "False"
+        RADARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+  - sonarr:
+      run: Sonarr -nobrowser -data=/var/lib/sonarr
+      env:
+        HOME: /var/lib/sonarr
+        SONARR__SERVER__BINDADDRESS: 127.0.0.1
+        SONARR__SERVER__PORT: "8989"
+        SONARR__LOG__ANALYTICSENABLED: "False"
+        SONARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+  - lidarr:
+      run: Lidarr -nobrowser -data=/var/lib/lidarr
+      env:
+        HOME: /var/lib/lidarr
+        LIDARR__SERVER__BINDADDRESS: 127.0.0.1
+        LIDARR__SERVER__PORT: "8686"
+        LIDARR__LOG__ANALYTICSENABLED: "False"
+        LIDARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+  - prowlarr:
+      run: Prowlarr -nobrowser -data=/var/lib/prowlarr
+      env:
+        HOME: /var/lib/prowlarr
+        PROWLARR__SERVER__BINDADDRESS: 127.0.0.1
+        PROWLARR__SERVER__PORT: "9696"
+        PROWLARR__LOG__ANALYTICSENABLED: "False"
+        PROWLARR__UPDATE__MECHANISM: External
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+  - bazarr:
+      script: |
+        c=/var/lib/bazarr/config/config.yaml
+        if [ ! -s $c ]; then
+          mkdir -p /var/lib/bazarr/config
+          printf 'general:\n  ip: 127.0.0.1\n  port: 6767\n' > $c
+        fi
+        exec bazarr --config /var/lib/bazarr --no-update True
+      env:
+        HOME: /var/lib/bazarr
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+  - seerr:
+      run: seerr
+      env:
+        HOME: /var/lib/seerr
+        HOST: 127.0.0.1
+        PORT: "5055"
+        CONFIG_DIRECTORY: /var/lib/seerr
+      after:
+        - network-online.target
+  - unpackerr:
+      run: unpackerr
+      env:
+        HOME: /var/lib/unpackerr
+        UN_LOG_FILE: ""
+        UN_START_DELAY: 1m
+      after:
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: media-stack-folders.service
+          After: media-stack-folders.service
+        Service:
+          SupplementaryGroups: media
+          UMask: "0002"
+          ReadWritePaths: /srv/media
+          EnvironmentFile: -/var/lib/media-stack/unpackerr.env
+  - media-stack-wire:
+      description: Connects the media stack's apps to each other
+      user: root
+      script: exec bash /etc/media-stack/wire.sh
+      restart: "no"
+      systemd:
+        Unit:
+          Wants: jellyfin.service qbittorrent-nox.service radarr.service sonarr.service lidarr.service prowlarr.service bazarr.service seerr.service
+          After: jellyfin.service qbittorrent-nox.service radarr.service sonarr.service lidarr.service prowlarr.service bazarr.service seerr.service unpackerr.service
+        Service:
+          Type: oneshot
+          RemainAfterExit: "yes"
+          TimeoutStartSec: 20min
+      /etc/media-stack/wire.sh:
+        source: ./wire.sh
+  - media-stack-vpn:
+      description: qBittorrent's network namespace, through WireGuard
+      user: root
+      script: exec bash /etc/media-stack/vpn.sh
+      systemd:
+        Unit:
+          ConditionPathExists: /etc/media-stack/wg0.conf
+        Service:
+          RuntimeDirectory: media-stack
+      /etc/media-stack/vpn.sh:
+        source: ./vpn.sh
+files:
+  /etc/firewall/allow.d/media-stack.conf:
+    content: |
+      [allow]
+      Jellyfin = tcp 8096
+      Jellyfin: found by apps = udp 7359
+      BitTorrent = tcp 6881
+      BitTorrent = udp 6881
+    restarts: firewall.service

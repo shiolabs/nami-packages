@@ -1,0 +1,24 @@
+"Monitoring stack: every service runs":
+  run: systemctl is-active prometheus.service prometheus-node-exporter.service loki.service alloy.service grafana.service | sort -u
+  expect: "^active$"
+"Monitoring stack: Grafana answers":
+  run: for i in $(seq 900); do curl -fsS http://127.0.0.1:3030/api/health 2>/dev/null && break; sleep 1; done
+  expect: '"database": ?"ok"'
+"Monitoring stack: Grafana has Prometheus and Loki as data sources":
+  run: curl -fsS -u "admin:$(cat /var/lib/grafana/admin-password)" http://127.0.0.1:3030/api/datasources | grep -o '"name":"[^"]*"' | sort | tr '\n' ' '
+  expect: '"name":"Loki" "name":"Prometheus"'
+"Monitoring stack: Grafana reads the node exporter's metrics through Prometheus":
+  run: >-
+    for i in $(seq 90); do curl -fsS -u "admin:$(cat /var/lib/grafana/admin-password)"
+    'http://127.0.0.1:3030/api/datasources/proxy/uid/prometheus/api/v1/query?query=up%7Bjob%3D%22node%22%7D' | grep '"value":\[[0-9.]*,"1"\]' && break; sleep 1; done
+  expect: '"job":"node"'
+"Monitoring stack: Grafana reads the journal through Loki":
+  run: >-
+    logger -t nami-check 'monitoring stack check';
+    for i in $(seq 90); do curl -fsSG -u "admin:$(cat /var/lib/grafana/admin-password)"
+    http://127.0.0.1:3030/api/datasources/proxy/uid/loki/loki/api/v1/query_range --data-urlencode 'query={job="journal"} |= "monitoring stack check"' --data-urlencode 'since=1h'
+    | grep -o 'monitoring stack check' && break; sleep 2; done
+  expect: "monitoring stack check"
+"Monitoring stack: its dashboard is there":
+  run: curl -fsS -u "admin:$(cat /var/lib/grafana/admin-password)" 'http://127.0.0.1:3030/api/search?query=This%20computer'
+  expect: '"uid": ?"nami-node"'
