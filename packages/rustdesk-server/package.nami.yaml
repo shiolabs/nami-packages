@@ -1,0 +1,31 @@
+# RustDesk server: ID and relay server for RustDesk remote desktop clients.
+#
+# Sets up (system.nami.yaml):
+#   rustdesk-server.service: systemd system unit, enabled at boot, runs as
+#     a dynamic user (DynamicUser); runs hbbs (IDs, tcp 21115 and 21116,
+#     udp 21116) and hbbr (relay, tcp 21117), all addresses (they're meant
+#     for the network); its key pair in /var/lib/rustdesk-server, generated
+#     on first start; only clients with its public key may connect
+#   /etc/firewall/allow.d/rustdesk-server.conf: tcp 21115-21117, udp 21116
+#     (namiOS's firewall)
+#
+# In each RustDesk client, set ID server and relay server to this
+# computer's address, and Key to the contents of
+# /var/lib/rustdesk-server/id_ed25519.pub.
+services:
+  - rustdesk-server:
+      script: |
+        cd /var/lib/rustdesk-server
+        hbbr -k _ &
+        exec hbbs -k _
+      env:
+        HOME: /var/lib/rustdesk-server
+      after:
+        - network-online.target
+files:
+  /etc/firewall/allow.d/rustdesk-server.conf:
+    content: |
+      [allow]
+      RustDesk = tcp 21115-21117
+      RustDesk = udp 21116
+    restarts: firewall.service
