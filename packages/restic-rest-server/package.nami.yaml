@@ -1,0 +1,44 @@
+# restic REST server: a backup destination for restic over HTTP.
+#
+# Sets up (system.nami.yaml):
+#   restic-rest-server.service: systemd system unit, enabled at boot, runs
+#     as a dynamic user (DynamicUser); repositories in
+#     /var/lib/restic-rest-server; HTTP on 127.0.0.1:8000; private
+#     repositories (each user reaches only /<user>/), append-only (a
+#     client can add backups but not delete them)
+#   /var/lib/restic-rest-server/.htpasswd: the user restic with a generated
+#     password, written on first start
+#   /var/lib/restic-rest-server/restic-password: that password (root only)
+#   + restic, + openssl (the password's hash)
+#   /etc/homelab/services.d/restic-rest-server.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Back up to it: `restic -r rest:http://restic:<password>@localhost:8000/restic/ init`.
+# More users: `sudo htpasswd -B /var/lib/restic-rest-server/.htpasswd <name>`
+# (apacheHttpd's htpasswd). For other computers, serve it behind Caddy.
+packages:
+  - restic
+  - openssl
+services:
+  - restic-rest-server:
+      script: |
+        d=/var/lib/restic-rest-server
+        if [ ! -s $d/.htpasswd ]; then
+          umask 077
+          head -c 18 /dev/urandom | base64 | tr -d '/+\n' > $d/restic-password
+          # rest-server reads bcrypt and SHA-1 hashes; the password is 18 random bytes.
+          printf 'restic:{SHA}%s\n' "$(openssl dgst -sha1 -binary < $d/restic-password | base64)" > $d/.htpasswd
+        fi
+        exec rest-server --path $d --listen 127.0.0.1:8000 --private-repos --append-only
+      env:
+        HOME: /var/lib/restic-rest-server
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/restic-rest-server.json:
+    content:
+      name: restic REST server
+      host: restic
+      port: 8000
+      icon: restic
+    restarts: homelab-sync.service

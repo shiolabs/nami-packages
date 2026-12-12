@@ -1,0 +1,32 @@
+# changedetection.io: watches web pages and tells you when they change.
+#
+# Sets up (system.nami.yaml):
+#   changedetection-io.service: systemd system unit, enabled at boot, runs
+#     as a dynamic user (DynamicUser); watches and their history in
+#     /var/lib/changedetection-io; HTTP on 127.0.0.1:5050
+#   /etc/homelab/services.d/changedetection-io.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Add pages at http://localhost:5050, and set a password under Settings
+# before serving it to other computers behind Caddy. Notifications go
+# out through Apprise URLs (ntfy, Gotify, email...), set per watch or in
+# Settings. Pages that need JavaScript to show their content need a
+# browser it can drive (Settings > Fetching): not set up here.
+services:
+  - changedetection-io:
+      run: changedetection.io -d /var/lib/changedetection-io -h 127.0.0.1 -p 5050
+      env:
+        HOME: /var/lib/changedetection-io
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/changedetection-io.json:
+    content:
+      name: changedetection.io
+      host: changes
+      port: 5050
+      icon: changedetection
+      check: /
+      data:
+        - /var/lib/changedetection-io
+    restarts: homelab-sync.service

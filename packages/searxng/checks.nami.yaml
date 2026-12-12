@@ -1,0 +1,12 @@
+"SearXNG: searxng.service runs":
+  run: systemctl is-active searxng.service
+  expect: "^active$"
+"SearXNG: it answers":
+  run: for i in $(seq 90); do curl -fsS http://127.0.0.1:8888/healthz 2>/dev/null && break; sleep 1; done
+  expect: "^OK"
+"SearXNG: its settings are the ones written":
+  run: curl -fsS http://127.0.0.1:8888/config
+  expect: '"instance_name": ?"SearXNG"'
+"SearXNG: its search page":
+  run: curl -fsS http://127.0.0.1:8888/ | grep -o '<form[^>]*search[^>]*' | head -1
+  expect: "search"

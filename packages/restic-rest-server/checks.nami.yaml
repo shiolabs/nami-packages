@@ -1,0 +1,12 @@
+"restic REST server: restic-rest-server.service runs":
+  run: systemctl is-active restic-rest-server.service
+  expect: "^active$"
+"restic REST server: it wants a password":
+  run: for i in $(seq 30); do curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/restic/ && break; sleep 1; done
+  expect: "^401$"
+"restic REST server: a backup goes in and comes back":
+  run: >-
+    export RESTIC_PASSWORD=nami-check RESTIC_REPOSITORY="rest:http://restic:$(cat /var/lib/restic-rest-server/restic-password)@127.0.0.1:8000/restic/";
+    d=$(mktemp -d); echo 'kept by restic' > $d/note.txt;
+    restic init -q && restic backup -q $d && restic dump latest $d/note.txt
+  expect: "^kept by restic$"

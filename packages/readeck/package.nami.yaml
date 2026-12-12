@@ -1,0 +1,37 @@
+# Readeck: saves web pages' readable text, images and highlights to read later.
+#
+# Sets up (system.nami.yaml):
+#   readeck.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data and its settings in /var/lib/readeck
+#     (config.toml, written on first start with a generated secret key;
+#     SQLite database); HTTP on 127.0.0.1:8010
+#   /etc/homelab/services.d/readeck.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Make the first account, the admin, at http://localhost:8010. For other
+# computers, serve it behind Caddy and add its name to allowed_hosts in
+# /var/lib/readeck/config.toml.
+services:
+  - readeck:
+      script: |
+        cd /var/lib/readeck
+        exec readeck serve -config /var/lib/readeck/config.toml
+      env:
+        HOME: /var/lib/readeck
+        READECK_SERVER_HOST: 127.0.0.1
+        READECK_SERVER_PORT: "8010"
+        READECK_DATA_DIRECTORY: /var/lib/readeck/data
+        READECK_LOG_FORMAT: text
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/readeck.json:
+    content:
+      name: Readeck
+      host: readeck
+      port: 8010
+      icon: readeck
+      check: /api/info
+      data:
+        - /var/lib/readeck
+    restarts: homelab-sync.service

@@ -1,0 +1,12 @@
+"changedetection.io: changedetection-io.service runs":
+  run: systemctl is-active changedetection-io.service
+  expect: "^active$"
+"changedetection.io: its page answers":
+  run: for i in $(seq 90); do curl -fsS http://127.0.0.1:5050/ 2>/dev/null | grep -o '<title>[^<]*' && break; sleep 1; done
+  expect: "[Cc]hange [Dd]etection"
+"changedetection.io: a watch added over its API is listed":
+  run: >-
+    key=$(grep -o '"api_access_token": *"[^"]*' /var/lib/changedetection-io/changedetection.json | sed 's/.*"//');
+    curl -fsS -H "x-api-key: $key" -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:5050/"}' http://127.0.0.1:5050/api/v1/watch >/dev/null &&
+    curl -fsS -H "x-api-key: $key" http://127.0.0.1:5050/api/v1/watch
+  expect: '"url": ?"http://127.0.0.1:5050/"'

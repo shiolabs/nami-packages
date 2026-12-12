@@ -1,0 +1,12 @@
+"Mealie: mealie.service runs":
+  run: systemctl is-active mealie.service
+  expect: "^active$"
+"Mealie: it answers":
+  run: for i in $(seq 600); do curl -fsS http://127.0.0.1:9925/api/app/about 2>/dev/null && break; sleep 1; done
+  expect: '"production": ?true'
+"Mealie: its first account logs in":
+  run: curl -fsS --data-urlencode username=changeme@example.com --data-urlencode password=MyPassword http://127.0.0.1:9925/api/auth/token
+  expect: '"access_token": ?"ey'
+"Mealie: its web app":
+  run: curl -fsS http://127.0.0.1:9925/ | grep -o '<title>[^<]*'
+  expect: "Mealie"

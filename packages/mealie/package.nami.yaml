@@ -1,0 +1,45 @@
+# Mealie: recipe manager and meal planner, with shopping lists; imports
+# recipes from a web page's address.
+#
+# Sets up (system.nami.yaml):
+#   mealie.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/mealie (SQLite database, images,
+#     backups); HTTP on 127.0.0.1:9925; brings its database up to date
+#     at each start
+#   /etc/homelab/services.d/mealie.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Log in at http://localhost:9925 with Mealie's first account,
+# changeme@example.com / MyPassword, and change both at once (Mealie makes
+# that account itself on first start). For other computers, serve it
+# behind Caddy and set its address in system.nami.yaml:
+#
+#   services:
+#     - mealie:
+#         env:
+#           BASE_URL: https://recipes.example.org
+services:
+  - mealie:
+      run: mealie
+      env:
+        HOME: /var/lib/mealie
+        PRODUCTION: "true"
+        DATA_DIR: /var/lib/mealie
+        CRF_MODEL_PATH: /var/lib/mealie/model.crfmodel
+        API_HOST: 127.0.0.1
+        API_PORT: "9925"
+        BASE_URL: http://localhost:9925
+        ALLOW_SIGNUP: "false"
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/mealie.json:
+    content:
+      name: Mealie
+      host: recipes
+      port: 9925
+      icon: mealie
+      check: /api/app/about
+      data:
+        - /var/lib/mealie
+    restarts: homelab-sync.service

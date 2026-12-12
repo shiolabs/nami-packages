@@ -1,0 +1,56 @@
+# HedgeDoc: Markdown notes that several people edit at once, in the browser.
+#
+# Sets up (system.nami.yaml):
+#   hedgedoc.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); data in /var/lib/hedgedoc (SQLite
+#     database, uploads/, a session secret generated on first start);
+#     HTTP on 127.0.0.1:3300; accounts by email and password, anyone can
+#     register
+#   /etc/homelab/services.d/hedgedoc.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open http://localhost:3300. For other computers, serve it behind Caddy
+# and set its name in system.nami.yaml:
+#
+#   services:
+#     - hedgedoc:
+#         env:
+#           CMD_DOMAIN: notes.example.org
+#           CMD_PROTOCOL_USESSL: "true"
+#           CMD_URL_ADDPORT: "false"
+#
+# To close registration once your accounts exist: CMD_ALLOW_EMAIL_REGISTER: "false".
+services:
+  - hedgedoc:
+      script: |
+        d=/var/lib/hedgedoc
+        [ -s $d/session-secret ] || (umask 077; head -c 32 /dev/urandom | base64 -w0 > $d/session-secret)
+        CMD_SESSION_SECRET=$(cat $d/session-secret)
+        export CMD_SESSION_SECRET
+        mkdir -p $d/uploads
+        cd $d
+        exec hedgedoc
+      env:
+        HOME: /var/lib/hedgedoc
+        NODE_ENV: production
+        CMD_HOST: 127.0.0.1
+        CMD_PORT: "3300"
+        CMD_DOMAIN: localhost
+        CMD_URL_ADDPORT: "true"
+        CMD_DB_URL: sqlite:/var/lib/hedgedoc/db.sqlite
+        CMD_UPLOADS_PATH: /var/lib/hedgedoc/uploads
+        CMD_ALLOW_ANONYMOUS: "false"
+        CMD_ALLOW_EMAIL_REGISTER: "true"
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/hedgedoc.json:
+    content:
+      name: HedgeDoc
+      host: notes
+      port: 3300
+      icon: hedgedoc
+      check: /status
+      data:
+        - /var/lib/hedgedoc
+    restarts: homelab-sync.service

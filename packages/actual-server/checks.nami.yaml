@@ -1,0 +1,12 @@
+"Actual: actual-server.service runs":
+  run: systemctl is-active actual-server.service
+  expect: "^active$"
+"Actual: it answers":
+  run: for i in $(seq 180); do curl -fsS http://127.0.0.1:5006/health && break; sleep 1; done
+  expect: '"status": ?"UP"'
+"Actual: it waits for its password":
+  run: curl -fsS http://127.0.0.1:5006/account/needs-bootstrap
+  expect: '"bootstrapped": ?false'
+"Actual: its web app":
+  run: curl -fsS http://127.0.0.1:5006/ | grep -o '<title>[^<]*'
+  expect: "Actual"

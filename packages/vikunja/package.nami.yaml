@@ -1,0 +1,48 @@
+# Vikunja: to-do lists, projects and kanban boards.
+#
+# Sets up (system.nami.yaml):
+#   vikunja.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/vikunja (SQLite database,
+#     attachments in files/, a JWT secret generated on first start in
+#     secret); HTTP on 127.0.0.1:3456
+#   /etc/homelab/services.d/vikunja.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Make your account at http://localhost:3456. For other computers, serve it
+# behind Caddy and set its address in system.nami.yaml:
+#
+#   services:
+#     - vikunja:
+#         env:
+#           VIKUNJA_SERVICE_PUBLICURL: https://tasks.example.org/
+services:
+  - vikunja:
+      script: |
+        s=/var/lib/vikunja/secret
+        [ -s $s ] || (umask 077; head -c 32 /dev/urandom | base64 | tr -d '\n' > $s)
+        VIKUNJA_SERVICE_SECRET=$(cat $s)
+        export VIKUNJA_SERVICE_SECRET
+        mkdir -p /var/lib/vikunja/files
+        cd /var/lib/vikunja
+        exec vikunja
+      env:
+        HOME: /var/lib/vikunja
+        VIKUNJA_SERVICE_INTERFACE: 127.0.0.1:3456
+        VIKUNJA_SERVICE_PUBLICURL: http://localhost:3456/
+        VIKUNJA_SERVICE_ROOTPATH: /var/lib/vikunja
+        VIKUNJA_DATABASE_TYPE: sqlite
+        VIKUNJA_DATABASE_PATH: /var/lib/vikunja/vikunja.db
+        VIKUNJA_FILES_BASEPATH: /var/lib/vikunja/files
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/vikunja.json:
+    content:
+      name: Vikunja
+      host: tasks
+      port: 3456
+      icon: vikunja
+      check: /api/v1/info
+      data:
+        - /var/lib/vikunja
+    restarts: homelab-sync.service

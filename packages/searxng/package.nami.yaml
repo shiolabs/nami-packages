@@ -1,0 +1,58 @@
+# SearXNG: search page that asks many search engines at once, without
+# profiling you.
+#
+# Sets up (system.nami.yaml):
+#   searxng.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); HTTP on 127.0.0.1:8888; a secret key
+#     generated on first start in /var/lib/searxng/secret-key
+#   /etc/searxng/settings.yml: SearXNG's defaults, results as HTML and
+#     JSON, no rate limiter (one computer's use); the service restarts when
+#     it changes
+#   /etc/homelab/services.d/searxng.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Search at http://localhost:8888, or set it as your browser's search
+# engine: http://localhost:8888/search?q=%s. Its settings are in
+# https://docs.searxng.org/admin/settings/; change them in system.nami.yaml:
+#
+#   services:
+#     - searxng:
+#         /etc/searxng/settings.yml:
+#           search:
+#             safe_search: 1
+services:
+  - searxng:
+      script: |
+        s=/var/lib/searxng/secret-key
+        [ -s $s ] || (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > $s)
+        SEARXNG_SECRET=$(cat $s)
+        export SEARXNG_SECRET
+        exec searxng-run
+      env:
+        HOME: /var/lib/searxng
+        SEARXNG_SETTINGS_PATH: /etc/searxng/settings.yml
+      after:
+        - network-online.target
+      /etc/searxng/settings.yml:
+        use_default_settings: true
+        general:
+          instance_name: SearXNG
+          enable_metrics: false
+        server:
+          bind_address: 127.0.0.1
+          port: 8888
+          limiter: false
+          image_proxy: true
+        search:
+          formats:
+            - html
+            - json
+files:
+  /etc/homelab/services.d/searxng.json:
+    content:
+      name: SearXNG
+      host: search
+      port: 8888
+      icon: searxng
+      check: /healthz
+    restarts: homelab-sync.service

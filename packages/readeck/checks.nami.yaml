@@ -1,0 +1,9 @@
+"Readeck: readeck.service runs":
+  run: systemctl is-active readeck.service
+  expect: "^active$"
+"Readeck: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8010/api/info && break; sleep 1; done
+  expect: '"version":'
+"Readeck: its secret key is made, outside this file":
+  run: grep -c '^secret_key *= *"..........' /var/lib/readeck/config.toml
+  expect: "^1$"
