@@ -5,6 +5,8 @@
 #     user (DynamicUser); message cache and attachments in /var/lib/ntfy
 #   /etc/ntfy/server.yml: HTTP on 127.0.0.1:2586, base-url
 #     http://localhost:2586; the service restarts when it changes
+#   /etc/homelab/services.d/ntfy.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # For a phone, serve it behind Caddy and set base-url in system.nami.yaml:
 #
@@ -27,3 +29,14 @@ services:
         listen-http: 127.0.0.1:2586
         cache-file: /var/lib/ntfy/cache.db
         attachment-cache-dir: /var/lib/ntfy/attachments
+files:
+  /etc/homelab/services.d/ntfy.json:
+    content:
+      name: ntfy
+      host: ntfy
+      port: 2586
+      icon: ntfy
+      check: /v1/health
+      data:
+        - /var/lib/ntfy
+    restarts: homelab-sync.service

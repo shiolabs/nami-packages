@@ -9,6 +9,8 @@
 #     database, runs migrations, creates the user admin on first start
 #   /var/lib/miniflux/admin-password: admin's generated password (root only)
 #   + postgresql
+#   /etc/homelab/services.d/miniflux.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # Log in at http://localhost:8080 as admin (`sudo cat` the password file,
 # then change it in Settings). For other computers, serve it behind Caddy.
@@ -64,3 +66,15 @@ services:
       systemd:
         Unit:
           Requires: miniflux-db.service
+files:
+  /etc/homelab/services.d/miniflux.json:
+    content:
+      name: Miniflux
+      host: miniflux
+      port: 8080
+      icon: miniflux
+      check: /healthcheck
+      data:
+        - /var/lib/miniflux
+        - /var/lib/miniflux-db
+    restarts: homelab-sync.service

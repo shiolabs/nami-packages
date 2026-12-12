@@ -7,6 +7,8 @@
 #   /etc/navidrome/navidrome.toml: MusicFolder /var/lib/navidrome/music;
 #     the service restarts when it changes
 #   /etc/firewall/allow.d/navidrome.conf: tcp 4533 (namiOS's firewall)
+#   /etc/homelab/services.d/navidrome.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # Make your account at http://localhost:4533. To play music from another
 # world-readable folder, in system.nami.yaml:
@@ -31,6 +33,16 @@ services:
         Address: 0.0.0.0
         Port: 4533
 files:
+  /etc/homelab/services.d/navidrome.json:
+    content:
+      name: Navidrome
+      host: music
+      port: 4533
+      icon: navidrome
+      check: /ping
+      data:
+        - /var/lib/navidrome
+    restarts: homelab-sync.service
   /etc/firewall/allow.d/navidrome.conf:
     content: |
       [allow]

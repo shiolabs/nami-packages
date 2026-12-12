@@ -8,6 +8,8 @@
 #     port 2222 (user git), INSTALL_LOCK; the service restarts when it changes
 #   /etc/firewall/allow.d/forgejo.conf: tcp 2222 (namiOS's firewall)
 #   + git
+#   /etc/homelab/services.d/forgejo.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # The first account made at http://localhost:3000 is the admin. Clone over
 # SSH as ssh://git@<host>:2222/<owner>/<repo>.git.
@@ -78,6 +80,16 @@ services:
           MODE: console
           LEVEL: Info
 files:
+  /etc/homelab/services.d/forgejo.json:
+    content:
+      name: Forgejo
+      host: git
+      port: 3000
+      icon: forgejo
+      check: /api/healthz
+      data:
+        - /var/lib/forgejo
+    restarts: homelab-sync.service
   /etc/firewall/allow.d/forgejo.conf:
     content: |
       [allow]

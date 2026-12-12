@@ -4,6 +4,8 @@
 #   ollama.service: systemd system unit, enabled at boot, runs as a dynamic
 #     user (DynamicUser); OLLAMA_HOST 127.0.0.1:11434, models in
 #     /var/lib/ollama/models
+#   /etc/homelab/services.d/ollama.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # This is the CPU build. For a GPU, fork it and add a name: line at the
 # top: `name: ollama-cuda` (NVIDIA, with its driver), `name: ollama-rocm`
@@ -24,3 +26,12 @@ services:
         HOME: /var/lib/ollama
       after:
         - network-online.target
+files:
+  /etc/homelab/services.d/ollama.json:
+    content:
+      name: Ollama
+      host: ollama
+      port: 11434
+      icon: ollama
+      check: /api/version
+    restarts: homelab-sync.service

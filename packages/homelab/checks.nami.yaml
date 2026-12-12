@@ -1,0 +1,39 @@
+"Homelab: its services run":
+  run: >-
+    for s in caddy glance gatus homelab-sync; do echo "$s $(systemctl is-active $s.service)"; done | grep -v ' active$' || echo all active
+  expect: "^all active$"
+"Homelab: the dashboard lists the services in services.d":
+  run: >-
+    for i in $(seq 60); do out=$(curl -fsS http://127.0.0.1:8280/api/pages/home/content/ 2>/dev/null) && break; sleep 1; done;
+    echo "$out" | grep -o 'https://[a-z]*\.local' | sort -u | tr '\n' ' '
+  expect: "^https://home.local https://status.local $"
+"Homelab: their names answer over HTTPS, with Caddy's own CA":
+  run: >-
+    ca=/var/lib/caddy/caddy/pki/authorities/local/root.crt;
+    for i in $(seq 60); do [ -s $ca ] && curl -fsS --cacert $ca --resolve status.local:443:127.0.0.1 https://status.local/health >/dev/null 2>&1 && break; sleep 1; done;
+    echo "$(curl -fsS --cacert $ca --resolve status.local:443:127.0.0.1 https://status.local/health)
+    $(curl -fsS --cacert $ca --resolve home.local:443:127.0.0.1 https://home.local/ | grep -o '<title>[^<]*')"
+  expect: '"status": ?"UP"\} <title>Home'
+"Homelab: Caddy's CA is offered at http://home.local/ca.crt":
+  run: curl -fsS --resolve home.local:80:127.0.0.1 http://home.local/ca.crt | openssl x509 -noout -subject
+  expect: "Caddy Local Authority"
+"Homelab: Gatus reports them up":
+  run: >-
+    for i in $(seq 120); do s=$(curl -fsS http://127.0.0.1:8095/api/v1/endpoints/statuses 2>/dev/null | jq -r '[.[] | select(.results[-1].success) | .name] | sort | join(" ")');
+    [ "$s" = "Dashboard Status" ] && break; sleep 1; done; echo "$s"
+  expect: "^Dashboard Status$"
+"Homelab: a backup to a local folder brings a file back":
+  run: >-
+    d=$(readlink -f /var/lib/gatus); echo 'kept by homelab' > $d/nami-check.txt;
+    rm -rf /var/backups/homelab-check; printf 'RESTIC_REPOSITORY=/var/backups/homelab-check\n' > /etc/homelab/backup.env;
+    systemctl start homelab-backup.service; rm $d/nami-check.txt;
+    RESTIC_PASSWORD_FILE=/var/lib/homelab/restic-password restic -q -r /var/backups/homelab-check restore latest --target / --include $d/nami-check.txt;
+    cat $d/nami-check.txt; rm -f /etc/homelab/backup.env $d/nami-check.txt
+  expect: "^kept by homelab$"
+"Homelab: a service's file in services.d gives it a site":
+  run: >-
+    printf '{"name":"Check","host":"check","port":8095,"check":"/health"}\n' > /etc/homelab/services.d/nami-check.json;
+    systemctl restart homelab-sync.service; ca=/var/lib/caddy/caddy/pki/authorities/local/root.crt;
+    for i in $(seq 60); do curl -fsS --cacert $ca --resolve check.local:443:127.0.0.1 https://check.local/health 2>/dev/null && break; sleep 1; done;
+    rm /etc/homelab/services.d/nami-check.json; systemctl restart homelab-sync.service
+  expect: '"status": ?"UP"'

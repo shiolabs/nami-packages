@@ -4,6 +4,8 @@
 #   uptime-kuma.service: systemd system unit, enabled at boot, runs as a
 #     dynamic user (DynamicUser); data in /var/lib/uptime-kuma; HTTP on
 #     127.0.0.1:3001
+#   /etc/homelab/services.d/uptime-kuma.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # Make your account at http://localhost:3001. For other computers, serve
 # it behind Caddy.
@@ -18,3 +20,14 @@ services:
         NODE_ENV: production
       after:
         - network-online.target
+files:
+  /etc/homelab/services.d/uptime-kuma.json:
+    content:
+      name: Uptime Kuma
+      host: uptime
+      port: 3001
+      icon: uptime-kuma
+      check: /
+      data:
+        - /var/lib/uptime-kuma
+    restarts: homelab-sync.service

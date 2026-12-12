@@ -5,6 +5,8 @@
 #     dynamic user (DynamicUser); data in /var/lib/vaultwarden; HTTP on
 #     127.0.0.1:8222; sign-ups open (SIGNUPS_ALLOWED)
 #   + vaultwarden-webvault (served at /)
+#   /etc/homelab/services.d/vaultwarden.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
 #
 # The Bitwarden apps need HTTPS: serve it behind Caddy, for example
 #
@@ -43,3 +45,14 @@ services:
         SIGNUPS_ALLOWED: "true"
       after:
         - network-online.target
+files:
+  /etc/homelab/services.d/vaultwarden.json:
+    content:
+      name: Vaultwarden
+      host: vault
+      port: 8222
+      icon: vaultwarden
+      check: /alive
+      data:
+        - /var/lib/vaultwarden
+    restarts: homelab-sync.service

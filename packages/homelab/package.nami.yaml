@@ -1,0 +1,197 @@
+# Homelab: the base of a home server. Caddy in front with HTTPS names for
+# your services, a dashboard of them, a status page that checks them, and
+# backups of their data. The other packages here plug into it.
+#
+# How services join: each service package in this repo writes a small file,
+# /etc/homelab/services.d/<name>.json (its name, host name, local port,
+# icon, health path, data folders). homelab-sync.service reads that folder
+# at each start, and again when nami changes a file in it, and writes the
+# Caddy sites, the dashboard, the status checks and the backup list. So a
+# service installed later shows up on the next `sudo nami apply`.
+#
+# Sets up (system.nami.yaml):
+#   caddy.service: ports 80 and 443, all addresses; runs as a dynamic user
+#     (DynamicUser) with CAP_NET_BIND_SERVICE; its own certificate authority
+#     in /var/lib/caddy/caddy/pki/authorities/local (made on first start);
+#     /etc/caddy/Caddyfile imports /etc/caddy/sites/*.caddy (your own) and
+#     /var/lib/homelab/caddy/*.caddy (homelab's)
+#   Names: https://<host>.local for each service, the host its file names
+#     (jellyfin.local, vault.local, git.local, ...), and the dashboard at
+#     https://home.local and https://<this computer's name>.local, each with
+#     a certificate from Caddy's CA (tls internal). They're published over
+#     mDNS (homelab-names.service, with avahi-daemon), which phones and
+#     computers on the same network look up by themselves: no router or DNS
+#     change. With your own DNS, set DOMAIN=home.arpa (or yours) in
+#     /etc/homelab/homelab.env and point *.home.arpa at this computer.
+#   glance.service: the dashboard on 127.0.0.1:8280, a tile per service with
+#     its status (/var/lib/homelab/glance.yml)
+#   gatus.service: the status page at https://status.local
+#     (127.0.0.1:8095); checks each service's health path every minute;
+#     results in /var/lib/gatus (/var/lib/homelab/gatus.yaml)
+#   homelab-sync.service, homelab-names.service: above; homelab-names runs
+#     only while avahi-daemon does
+#   homelab-backup.service, daily (homelab-backup.timer): restic backup of
+#     each service's data folders, keeping 7 daily, 4 weekly and 12 monthly
+#     snapshots. Off until /etc/homelab/backup.env exists.
+#   /etc/homelab/services.d/glance.json, gatus.json: the two above
+#   /etc/firewall/allow.d/homelab.conf: tcp 80, tcp 443, udp 443, udp 5353
+#     (mDNS) (namiOS's firewall)
+#   + caddy, glance, gatus, restic, avahi, jq, iproute2
+#
+# What's left for you:
+#   - Trust Caddy's CA on each device, once: open http://home.local/ca.crt
+#     and install it (iPhone: Settings > General > VPN & Device Management,
+#     then Settings > General > About > Certificate Trust Settings; Android:
+#     Settings > Security > Encryption & credentials > Install a
+#     certificate > CA certificate; Mac: open it in Keychain Access, set
+#     Always Trust; Windows: install it in Trusted Root Certification
+#     Authorities; Linux: copy it to /usr/local/share/ca-certificates/ and
+#     run `sudo update-ca-certificates`; Firefox has its own list: Settings >
+#     Privacy & Security > Certificates).
+#   - mDNS needs avahi-daemon running (namiOS: the avahi package; Ubuntu and
+#     Debian: `sudo apt install avahi-daemon`).
+#   - Backups: write /etc/homelab/backup.env (root only), in system.nami.yaml
+#     with its secrets as !secret, or by hand:
+#
+#       RESTIC_REPOSITORY=/mnt/backup/homelab           # a disk
+#       # RESTIC_REPOSITORY=sftp:ada@nas:/backups/homelab   another computer (root's SSH key)
+#       # RESTIC_REPOSITORY=s3:https://s3.example.org/bucket/homelab
+#       # AWS_ACCESS_KEY_ID=...  AWS_SECRET_ACCESS_KEY=...
+#       # RESTIC_PASSWORD=...   (without it, one is made in
+#       #                        /var/lib/homelab/restic-password: keep a copy)
+#
+#     Run one now: `sudo systemctl start homelab-backup`. Restore with
+#     `sudo restic -r <repository> restore latest --target /`. Services keep
+#     running during a backup: a database caught mid-write is restored as
+#     after a power cut.
+#   - From outside your network: add `- tailscale` to packages: in
+#     system.nami.yaml and run `sudo tailscale up`; then reach the services
+#     at http://<this computer's Tailscale name>:<port>, or with Tailscale's
+#     own HTTPS names (`tailscale serve`).
+#
+# Apps that check their own address want it set to their https name:
+# Forgejo's ROOT_URL, Miniflux's BASE_URL, Vaultwarden's DOMAIN, HedgeDoc's
+# CMD_DOMAIN, Grafana's root_url. Each package's comments show where.
+#
+# Homelab runs its own caddy, glance and gatus services: don't list the
+# caddy, glance or gatus packages beside it. Your own Caddy sites still go
+# in /etc/caddy/sites/.
+packages:
+  - nixpkgs:caddy
+  - nixpkgs:glance
+  - nixpkgs:gatus
+  - nixpkgs:restic
+  - nixpkgs:avahi
+  - nixpkgs:jq
+  - nixpkgs:iproute2
+services:
+  - caddy:
+      run: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+      env:
+        XDG_DATA_HOME: /var/lib/caddy
+        XDG_CONFIG_HOME: /var/lib/caddy
+      after:
+        - network-online.target
+        - homelab-sync.service
+      systemd:
+        Unit:
+          Requires: homelab-sync.service
+        Service:
+          AmbientCapabilities: CAP_NET_BIND_SERVICE
+          CapabilityBoundingSet: CAP_NET_BIND_SERVICE
+      /etc/caddy/Caddyfile: |
+        {
+        	skip_install_trust
+        }
+        import /etc/caddy/sites/*.caddy
+        import /var/lib/homelab/caddy/*.caddy
+  - glance:
+      run: glance --config /var/lib/homelab/glance.yml
+      env:
+        HOME: /var/lib/glance
+      after:
+        - homelab-sync.service
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: homelab-sync.service
+  - gatus:
+      run: gatus
+      env:
+        HOME: /var/lib/gatus
+        GATUS_CONFIG_PATH: /var/lib/homelab/gatus.yaml
+      after:
+        - homelab-sync.service
+        - network-online.target
+      systemd:
+        Unit:
+          Requires: homelab-sync.service
+  - homelab-sync:
+      description: Homelab's sites, dashboard, checks and backup list, from /etc/homelab/services.d
+      user: root
+      script: exec bash /etc/homelab/sync.sh
+      restart: "no"
+      systemd:
+        Unit:
+          Before: caddy.service glance.service gatus.service
+        Service:
+          Type: oneshot
+          RemainAfterExit: "yes"
+      /etc/homelab/sync.sh:
+        source: ./sync.sh
+  - homelab-names:
+      description: Homelab's names over mDNS
+      user: root
+      script: exec bash /etc/homelab/names.sh
+      after:
+        - avahi-daemon.service
+        - homelab-sync.service
+      systemd:
+        Unit:
+          ConditionPathExists: /run/avahi-daemon/socket
+      /etc/homelab/names.sh:
+        source: ./names.sh
+  - homelab-backup:
+      description: Homelab's backup (restic)
+      user: root
+      script: exec bash /etc/homelab/backup.sh
+      at: daily
+      systemd:
+        Unit:
+          ConditionPathExists: /etc/homelab/backup.env
+        Service:
+          Type: oneshot
+          CacheDirectory: homelab-backup
+          Nice: 10
+          IOSchedulingClass: idle
+        Timer:
+          RandomizedDelaySec: 30min
+      /etc/homelab/backup.sh:
+        source: ./backup.sh
+files:
+  /etc/homelab/services.d/glance.json:
+    content:
+      name: Dashboard
+      host: home
+      port: 8280
+      icon: glance
+      check: /
+    restarts: homelab-sync.service
+  /etc/homelab/services.d/gatus.json:
+    content:
+      name: Status
+      host: status
+      port: 8095
+      icon: gatus
+      check: /health
+      data:
+        - /var/lib/gatus
+    restarts: homelab-sync.service
+  /etc/firewall/allow.d/homelab.conf:
+    content: |
+      [allow]
+      Web server (HTTP) = tcp 80
+      Web server (HTTPS) = tcp 443
+      Web server (HTTPS) = udp 443
+      Names on this network (mDNS) = udp 5353
+    restarts: firewall.service
