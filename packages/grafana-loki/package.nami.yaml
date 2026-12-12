@@ -1,0 +1,65 @@
+# Loki: log database, queried from Grafana.
+#
+# Sets up (system.nami.yaml):
+#   loki.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); chunks and index in /var/lib/loki (filesystem
+#     storage, one instance); logs kept 30 days; HTTP on 127.0.0.1:3100,
+#     gRPC on 127.0.0.1:9095
+#   /etc/loki/config.yaml: the service restarts when it changes
+#   /etc/homelab/services.d/loki.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Send logs with any Loki client to http://127.0.0.1:3100/loki/api/v1/push,
+# and add http://127.0.0.1:3100 as a Loki data source in Grafana.
+services:
+  - loki:
+      run: loki -config.file=/etc/loki/config.yaml
+      env:
+        HOME: /var/lib/loki
+      after:
+        - network-online.target
+      /etc/loki/config.yaml:
+        auth_enabled: false
+        server:
+          http_listen_address: 127.0.0.1
+          http_listen_port: 3100
+          grpc_listen_address: 127.0.0.1
+          grpc_listen_port: 9095
+        common:
+          instance_addr: 127.0.0.1
+          path_prefix: /var/lib/loki
+          replication_factor: 1
+          ring:
+            kvstore:
+              store: inmemory
+          storage:
+            filesystem:
+              chunks_directory: /var/lib/loki/chunks
+              rules_directory: /var/lib/loki/rules
+        schema_config:
+          configs:
+            - from: "2024-01-01"
+              store: tsdb
+              object_store: filesystem
+              schema: v13
+              index:
+                prefix: index_
+                period: 24h
+        limits_config:
+          retention_period: 720h
+        compactor:
+          working_directory: /var/lib/loki/compactor
+          retention_enabled: true
+          delete_request_store: filesystem
+        analytics:
+          reporting_enabled: false
+files:
+  /etc/homelab/services.d/loki.json:
+    content:
+      name: Loki
+      port: 3100
+      icon: loki
+      check: /ready
+      data:
+        - /var/lib/loki
+    restarts: homelab-sync.service

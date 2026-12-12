@@ -1,0 +1,52 @@
+# Prometheus: metrics database that scrapes targets on a schedule.
+#
+# Sets up (system.nami.yaml):
+#   prometheus.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); data in /var/lib/prometheus, kept 30 days;
+#     HTTP on 127.0.0.1:9090
+#   /etc/prometheus/prometheus.yml: scrapes itself every 15 s; the service
+#     restarts when it changes
+#   /etc/homelab/services.d/prometheus.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The web page and API are at http://localhost:9090. To scrape this
+# computer, add prometheus-node-exporter and a target, in system.nami.yaml:
+#
+#   services:
+#     - prometheus:
+#         /etc/prometheus/prometheus.yml:
+#           scrape_configs:
+#             - job_name: node
+#               static_configs:
+#                 - targets: ["127.0.0.1:9100"]
+#
+# (Your scrape_configs replace the list here: keep the prometheus job in it
+# if you want it.)
+services:
+  - prometheus:
+      run: >-
+        prometheus --config.file=/etc/prometheus/prometheus.yml
+        --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=30d
+        --web.listen-address=127.0.0.1:9090
+      env:
+        HOME: /var/lib/prometheus
+      after:
+        - network-online.target
+      /etc/prometheus/prometheus.yml:
+        global:
+          scrape_interval: 15s
+        scrape_configs:
+          - job_name: prometheus
+            static_configs:
+              - targets: ["127.0.0.1:9090"]
+files:
+  /etc/homelab/services.d/prometheus.json:
+    content:
+      name: Prometheus
+      host: prometheus
+      port: 9090
+      icon: prometheus
+      check: /-/ready
+      data:
+        - /var/lib/prometheus
+    restarts: homelab-sync.service

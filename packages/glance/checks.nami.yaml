@@ -1,0 +1,9 @@
+"Glance: glance.service runs":
+  run: systemctl is-active glance.service
+  expect: "^active$"
+"Glance: its page answers":
+  run: for i in $(seq 30); do curl -fsS http://127.0.0.1:8280/ | grep -o '<title>[^<]*' && break; sleep 1; done
+  expect: "<title>Home"
+"Glance: its monitor shows the service up":
+  run: curl -fsS http://127.0.0.1:8280/api/pages/home/content/ | grep -o 'monitor-site[^"]*\|title="[^"]*"\|Glance' | head -20
+  expect: "Glance"

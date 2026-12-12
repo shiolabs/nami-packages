@@ -1,0 +1,75 @@
+# Grafana: dashboards and alerts for metrics and logs.
+#
+# Sets up (system.nami.yaml):
+#   grafana.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/grafana (SQLite database,
+#     plugins); HTTP on 127.0.0.1:3030
+#   /etc/grafana/grafana.ini: no sign-ups, no usage reports; the service
+#     restarts when it changes
+#   /etc/grafana/provisioning/: data sources and dashboards from files
+#     (empty here)
+#   /var/lib/grafana/admin-password, /var/lib/grafana/secret-key: generated
+#     on first start (root only)
+#   /etc/homelab/services.d/grafana.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Log in at http://localhost:3030 as admin (`sudo cat` the password file,
+# then change it). A data source from a file, in system.nami.yaml:
+#
+#   files:
+#     /etc/grafana/provisioning/datasources/prometheus.yaml:
+#       content:
+#         apiVersion: 1
+#         datasources:
+#           - name: Prometheus
+#             type: prometheus
+#             url: http://127.0.0.1:9090
+#       restarts: grafana.service
+services:
+  - grafana:
+      script: |
+        d=/var/lib/grafana
+        (umask 077
+         [ -s $d/admin-password ] || head -c 18 /dev/urandom | base64 | tr -d '\n' > $d/admin-password
+         [ -s $d/secret-key ] || head -c 32 /dev/urandom | base64 | tr -d '\n' > $d/secret-key)
+        # (Grafana reads the admin password at its first start, when it makes its database.)
+        GF_SECURITY_ADMIN_PASSWORD=$(cat $d/admin-password) GF_SECURITY_SECRET_KEY=$(cat $d/secret-key)
+        export GF_SECURITY_ADMIN_PASSWORD GF_SECURITY_SECRET_KEY
+        # Its web files: in its package's share/grafana.
+        home=$(dirname "$(dirname "$(readlink -f "$(command -v grafana)")")")/share/grafana
+        exec grafana server --homepath "$home" --config /etc/grafana/grafana.ini
+      env:
+        HOME: /var/lib/grafana
+      after:
+        - network-online.target
+      /etc/grafana/grafana.ini:
+        server:
+          http_addr: 127.0.0.1
+          http_port: 3030
+          root_url: http://localhost:3030/
+        paths:
+          data: /var/lib/grafana
+          logs: /var/lib/grafana/log
+          plugins: /var/lib/grafana/plugins
+          provisioning: /etc/grafana/provisioning
+        users:
+          allow_sign_up: false
+        analytics:
+          reporting_enabled: false
+          check_for_updates: false
+          check_for_plugin_updates: false
+        security:
+          admin_user: admin
+      /etc/grafana/provisioning/datasources/.keep: ""
+      /etc/grafana/provisioning/dashboards/.keep: ""
+files:
+  /etc/homelab/services.d/grafana.json:
+    content:
+      name: Grafana
+      host: grafana
+      port: 3030
+      icon: grafana
+      check: /api/health
+      data:
+        - /var/lib/grafana
+    restarts: homelab-sync.service

@@ -1,0 +1,10 @@
+"Gatus: gatus.service runs":
+  run: systemctl is-active gatus.service
+  expect: "^active$"
+"Gatus: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8095/health && break; sleep 1; done
+  expect: '"status": ?"UP"'
+"Gatus: it has checked its endpoint":
+  run: >-
+    for i in $(seq 90); do curl -fsS http://127.0.0.1:8095/api/v1/endpoints/statuses | grep -o '"success": *true' && break; sleep 1; done
+  expect: '"success": ?true'

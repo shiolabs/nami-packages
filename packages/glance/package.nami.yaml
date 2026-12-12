@@ -1,0 +1,59 @@
+# Glance: dashboard page with feeds, weather, calendars and service status,
+# set up from one YAML file.
+#
+# Sets up (system.nami.yaml):
+#   glance.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); HTTP on 127.0.0.1:8280
+#   /etc/glance/glance.yml: one page, Home, with a calendar and a monitor
+#     of Glance itself; the service restarts when it changes
+#   /etc/homelab/services.d/glance.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The page is at http://localhost:8280. Its widgets are in
+# https://github.com/glanceapp/glance/blob/main/docs/configuration.md; write
+# your own pages in system.nami.yaml:
+#
+#   services:
+#     - glance:
+#         /etc/glance/glance.yml:
+#           pages:
+#             - name: Home
+#               columns:
+#                 - size: full
+#                   widgets:
+#                     - type: rss
+#                       feeds:
+#                         - url: https://example.org/feed.xml
+services:
+  - glance:
+      run: glance --config /etc/glance/glance.yml
+      env:
+        HOME: /var/lib/glance
+      after:
+        - network-online.target
+      /etc/glance/glance.yml:
+        server:
+          host: 127.0.0.1
+          port: 8280
+        pages:
+          - name: Home
+            columns:
+              - size: small
+                widgets:
+                  - type: calendar
+              - size: full
+                widgets:
+                  - type: monitor
+                    title: Services
+                    sites:
+                      - title: Glance
+                        url: http://127.0.0.1:8280/
+files:
+  /etc/homelab/services.d/glance.json:
+    content:
+      name: Glance
+      host: glance
+      port: 8280
+      icon: glance
+      check: /
+    restarts: homelab-sync.service

@@ -1,0 +1,9 @@
+"Grafana: grafana.service runs":
+  run: systemctl is-active grafana.service
+  expect: "^active$"
+"Grafana: it answers":
+  run: for i in $(seq 900); do curl -fsS http://127.0.0.1:3030/api/health && break; sleep 1; done
+  expect: '"database": ?"ok"'
+"Grafana: admin logs in with the generated password":
+  run: for i in $(seq 60); do curl -fsS -u "admin:$(cat /var/lib/grafana/admin-password)" http://127.0.0.1:3030/api/user 2>/dev/null && break; sleep 2; done
+  expect: '"login": ?"admin"'

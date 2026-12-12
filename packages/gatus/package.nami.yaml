@@ -1,0 +1,55 @@
+# Gatus: status page that checks your services over HTTP, TCP, DNS or ICMP.
+#
+# Sets up (system.nami.yaml):
+#   gatus.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); results in /var/lib/gatus/data.db (SQLite); HTTP
+#     on 127.0.0.1:8095
+#   /etc/gatus/config.yaml: one endpoint, Gatus itself, checked every
+#     minute; the service restarts when it changes
+#   /etc/homelab/services.d/gatus.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The status page is at http://localhost:8095. Your own endpoints, in
+# system.nami.yaml (they replace the list here):
+#
+#   services:
+#     - gatus:
+#         /etc/gatus/config.yaml:
+#           endpoints:
+#             - name: Website
+#               url: https://example.org
+#               interval: 5m
+#               conditions:
+#                 - "[STATUS] == 200"
+services:
+  - gatus:
+      run: gatus
+      env:
+        HOME: /var/lib/gatus
+        GATUS_CONFIG_PATH: /etc/gatus/config.yaml
+      after:
+        - network-online.target
+      /etc/gatus/config.yaml:
+        web:
+          address: 127.0.0.1
+          port: 8095
+        storage:
+          type: sqlite
+          path: /var/lib/gatus/data.db
+        endpoints:
+          - name: Gatus
+            url: http://127.0.0.1:8095/health
+            interval: 1m
+            conditions:
+              - "[STATUS] == 200"
+files:
+  /etc/homelab/services.d/gatus.json:
+    content:
+      name: Gatus
+      host: status
+      port: 8095
+      icon: gatus
+      check: /health
+      data:
+        - /var/lib/gatus
+    restarts: homelab-sync.service

@@ -1,0 +1,6 @@
+"Node exporter: prometheus-node-exporter.service runs":
+  run: systemctl is-active prometheus-node-exporter.service
+  expect: "^active$"
+"Node exporter: it gives this computer's metrics":
+  run: for i in $(seq 30); do curl -fsS http://127.0.0.1:9100/metrics | grep -m1 '^node_memory_MemTotal_bytes' && break; sleep 1; done
+  expect: "^node_memory_MemTotal_bytes [0-9.e+]+$"

@@ -1,0 +1,20 @@
+# Prometheus node exporter: this computer's metrics (CPU, memory, disks,
+# network) for Prometheus.
+#
+# Sets up (system.nami.yaml):
+#   prometheus-node-exporter.service: systemd system unit, enabled at boot,
+#     runs as a dynamic user (DynamicUser); metrics on
+#     http://127.0.0.1:9100/metrics
+#
+# Scrape it from prometheus with a target 127.0.0.1:9100 (the prometheus
+# package's comments show where). For a Prometheus on another computer,
+# listen on all addresses and open tcp 9100, in system.nami.yaml:
+#
+#   services:
+#     - prometheus-node-exporter:
+#         run: node_exporter --web.listen-address=:9100
+services:
+  - prometheus-node-exporter:
+      run: node_exporter --web.listen-address=127.0.0.1:9100
+      after:
+        - network-online.target

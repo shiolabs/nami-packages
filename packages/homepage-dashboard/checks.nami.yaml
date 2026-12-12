@@ -1,0 +1,9 @@
+"Homepage: homepage-dashboard.service runs":
+  run: systemctl is-active homepage-dashboard.service
+  expect: "^active$"
+"Homepage: its page answers":
+  run: for i in $(seq 300); do curl -fsS http://127.0.0.1:8082/ 2>/dev/null | grep -o '<title[^>]*>[^<]*' && break; sleep 1; done
+  expect: ">Homepage$"
+"Homepage: it lists the services in its file":
+  run: curl -fsS http://127.0.0.1:8082/api/services
+  expect: '"name": ?"Homepage"'

@@ -1,0 +1,13 @@
+"Loki: loki.service runs":
+  run: systemctl is-active loki.service
+  expect: "^active$"
+"Loki: it's ready":
+  run: for i in $(seq 120); do curl -fsS http://127.0.0.1:3100/ready 2>/dev/null | grep -x ready && break; sleep 1; done
+  expect: "^ready$"
+"Loki: a line sent comes back":
+  run: >-
+    now=$(date +%s)000000000;
+    curl -fsS -H 'Content-Type: application/json' -X POST http://127.0.0.1:3100/loki/api/v1/push
+    -d '{"streams":[{"stream":{"job":"nami-check"},"values":[["'$now'","hello from nami check"]]}]}' &&
+    for i in $(seq 30); do curl -fsSG http://127.0.0.1:3100/loki/api/v1/query_range --data-urlencode 'query={job="nami-check"}' | grep -o 'hello from nami check' && break; sleep 1; done
+  expect: "hello from nami check"

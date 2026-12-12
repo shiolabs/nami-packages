@@ -1,0 +1,69 @@
+# Homepage: start page with links to your services, their status and
+# widgets, set up from YAML files.
+#
+# Sets up (system.nami.yaml):
+#   homepage-dashboard.service: systemd system unit, enabled at boot, runs
+#     as a dynamic user (DynamicUser); cache in
+#     /var/cache/homepage-dashboard; HTTP on 127.0.0.1:8082, answering the
+#     names localhost and 127.0.0.1
+#   /etc/homepage-dashboard/: settings.yaml, services.yaml (one group,
+#     Services, with Homepage itself), bookmarks.yaml, widgets.yaml,
+#     docker.yaml, kubernetes.yaml; the service restarts when one changes
+#   /etc/homelab/services.d/homepage-dashboard.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The page is at http://localhost:8082. The files' keys are in
+# https://gethomepage.dev/configs/; write them in system.nami.yaml:
+#
+#   services:
+#     - homepage-dashboard:
+#         /etc/homepage-dashboard/services.yaml:
+#           - Media:
+#               - Jellyfin:
+#                   href: http://localhost:8096
+#                   icon: jellyfin.png
+#
+# Behind Caddy, add its name: HOMEPAGE_ALLOWED_HOSTS under env:.
+services:
+  - homepage-dashboard:
+      run: homepage
+      env:
+        HOME: /var/lib/homepage-dashboard
+        HOSTNAME: 127.0.0.1
+        PORT: "8082"
+        HOMEPAGE_CONFIG_DIR: /etc/homepage-dashboard
+        NIXPKGS_HOMEPAGE_CACHE_DIR: /var/cache/homepage-dashboard
+        HOMEPAGE_ALLOWED_HOSTS: localhost:8082,127.0.0.1:8082
+        LOG_TARGETS: stdout
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          CacheDirectory: homepage-dashboard
+      /etc/homepage-dashboard/settings.yaml:
+        title: Homepage
+      /etc/homepage-dashboard/services.yaml:
+        - Services:
+            - Homepage:
+                href: http://localhost:8082
+                description: This page
+                siteMonitor: http://127.0.0.1:8082
+      /etc/homepage-dashboard/bookmarks.yaml: []
+      /etc/homepage-dashboard/widgets.yaml:
+        - resources:
+            cpu: true
+            memory: true
+            disk: /
+      /etc/homepage-dashboard/docker.yaml: {}
+      /etc/homepage-dashboard/kubernetes.yaml: {}
+      /etc/homepage-dashboard/custom.css: ""
+      /etc/homepage-dashboard/custom.js: ""
+files:
+  /etc/homelab/services.d/homepage-dashboard.json:
+    content:
+      name: Homepage
+      host: homepage
+      port: 8082
+      icon: homepage
+      check: /
+    restarts: homelab-sync.service
