@@ -1,0 +1,46 @@
+# Atuin server: your own sync server for atuin's shell history (end-to-end
+# encrypted: the server sees no commands).
+#
+# Sets up (system.nami.yaml):
+#   atuin-server.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); its database in
+#     /var/lib/atuin-server/atuin.db (SQLite); HTTP on 127.0.0.1:8889;
+#     anyone who reaches it can register
+#   + atuin
+#   /etc/homelab/services.d/atuin-server.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# On each computer, in ~/.config/atuin/config.toml (or the atuin package's
+# file): sync_address = "http://<this computer>:8889" behind Caddy, then
+# `atuin register`. Once your accounts exist, close registration in
+# system.nami.yaml:
+#
+#   services:
+#     - atuin-server:
+#         env:
+#           ATUIN_OPEN_REGISTRATION: "false"
+packages:
+  - nixpkgs:atuin
+services:
+  - atuin-server:
+      run: atuin server start
+      env:
+        HOME: /var/lib/atuin-server
+        ATUIN_CONFIG_DIR: /var/lib/atuin-server
+        ATUIN_HOST: 127.0.0.1
+        ATUIN_PORT: "8889"
+        ATUIN_OPEN_REGISTRATION: "true"
+        ATUIN_DB_URI: sqlite:///var/lib/atuin-server/atuin.db
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/atuin-server.json:
+    content:
+      name: Atuin
+      host: atuin
+      port: 8889
+      icon: atuin
+      check: /
+      data:
+        - /var/lib/atuin-server
+    restarts: homelab-sync.service

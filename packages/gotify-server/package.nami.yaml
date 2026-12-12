@@ -1,0 +1,45 @@
+# Gotify: push notifications over HTTP, with an Android app and a web page.
+#
+# Sets up (system.nami.yaml):
+#   gotify.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/gotify (SQLite database, images);
+#     HTTP on 127.0.0.1:8070; creates the user admin on first start
+#   /var/lib/gotify/admin-password: admin's generated password (root only)
+#   /etc/homelab/services.d/gotify.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Log in at http://localhost:8070 as admin (`sudo cat` the password file,
+# then change it), make an application and send to it:
+# `curl "localhost:8070/message?token=<its token>" -F message="Backup done"`.
+# For a phone, serve it behind Caddy.
+services:
+  - gotify:
+      script: |
+        pw=/var/lib/gotify/admin-password
+        [ -s $pw ] || (umask 077; head -c 18 /dev/urandom | base64 > $pw)
+        GOTIFY_DEFAULTUSER_PASS=$(cat $pw)
+        export GOTIFY_DEFAULTUSER_PASS
+        cd /var/lib/gotify
+        exec server
+      env:
+        HOME: /var/lib/gotify
+        GOTIFY_SERVER_LISTENADDR: 127.0.0.1
+        GOTIFY_SERVER_PORT: "8070"
+        GOTIFY_DATABASE_DIALECT: sqlite3
+        GOTIFY_DATABASE_CONNECTION: /var/lib/gotify/gotify.db
+        GOTIFY_UPLOADEDIMAGESDIR: /var/lib/gotify/images
+        GOTIFY_PLUGINSDIR: /var/lib/gotify/plugins
+        GOTIFY_DEFAULTUSER_NAME: admin
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/gotify.json:
+    content:
+      name: Gotify
+      host: gotify
+      port: 8070
+      icon: gotify
+      check: /health
+      data:
+        - /var/lib/gotify
+    restarts: homelab-sync.service

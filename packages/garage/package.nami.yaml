@@ -1,0 +1,71 @@
+# Garage: S3-compatible object storage, here as one node.
+#
+# Sets up (system.nami.yaml):
+#   garage.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); metadata in /var/lib/garage/meta (SQLite), objects
+#     in /var/lib/garage/data; on first start it generates its RPC secret and
+#     admin token in /var/lib/garage and gives this node a 100 GB share
+#     (zone home)
+#   /etc/garage.toml: S3 API on 127.0.0.1:3900 (region garage), RPC on
+#     127.0.0.1:3901, admin API on 127.0.0.1:3903; the service restarts when
+#     it changes
+#   + garage_2 (Garage 2)
+#   /etc/homelab/services.d/garage.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Make a bucket and a key with the garage command, as root:
+#
+#   sudo garage bucket create backups
+#   sudo garage key create backups-key
+#   sudo garage bucket allow backups --read --write --key backups-key
+#
+# For other computers, serve the S3 API behind Caddy.
+packages:
+  - garage_2
+services:
+  - garage:
+      script: |
+        cd /var/lib/garage
+        umask 077
+        [ -s rpc-secret ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > rpc-secret
+        [ -s admin-token ] || head -c 32 /dev/urandom | base64 | tr -d '\n' > admin-token
+        garage -c /etc/garage.toml server &
+        server=$!
+        # One node: the first start gives it its share of the cluster.
+        if [ ! -e layout-done ]; then
+          for i in $(seq 60); do garage -c /etc/garage.toml status >/dev/null 2>&1 && break; sleep 1; done
+          id=$(garage -c /etc/garage.toml node id -q | cut -d@ -f1)
+          garage -c /etc/garage.toml layout assign -z home -c 100G "$id"
+          garage -c /etc/garage.toml layout apply --version 1
+          touch layout-done
+        fi
+        wait $server
+      env:
+        HOME: /var/lib/garage
+      after:
+        - network-online.target
+      /etc/garage.toml:
+        metadata_dir: /var/lib/garage/meta
+        data_dir: /var/lib/garage/data
+        db_engine: sqlite
+        replication_factor: 1
+        rpc_bind_addr: 127.0.0.1:3901
+        rpc_public_addr: 127.0.0.1:3901
+        rpc_secret_file: /var/lib/garage/rpc-secret
+        s3_api:
+          s3_region: garage
+          api_bind_addr: 127.0.0.1:3900
+          root_domain: .s3.localhost
+        admin:
+          api_bind_addr: 127.0.0.1:3903
+          admin_token_file: /var/lib/garage/admin-token
+files:
+  /etc/homelab/services.d/garage.json:
+    content:
+      name: Garage
+      host: s3
+      port: 3900
+      icon: garage
+      data:
+        - /var/lib/garage/meta
+    restarts: homelab-sync.service

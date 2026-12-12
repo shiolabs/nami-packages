@@ -1,0 +1,14 @@
+"Headscale: headscale.service runs":
+  run: systemctl is-active headscale.service
+  expect: "^active$"
+"Headscale: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8085/health 2>/dev/null && break; sleep 1; done
+  expect: '"status": ?"pass"'
+"Headscale: its command makes a user":
+  run: >-
+    headscale --config /etc/headscale/config.yaml users create ada >/dev/null 2>&1;
+    headscale --config /etc/headscale/config.yaml users list
+  expect: "ada"
+"Headscale: its command makes an API key":
+  run: headscale --config /etc/headscale/config.yaml apikeys create --expiration 1h 2>/dev/null | tail -1
+  expect: "^[A-Za-z0-9_.-]{20,}$"

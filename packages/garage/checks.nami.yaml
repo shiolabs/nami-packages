@@ -1,0 +1,18 @@
+"Garage: garage.service runs":
+  run: systemctl is-active garage.service
+  expect: "^active$"
+"Garage: it's healthy, with its share of the cluster":
+  run: for i in $(seq 90); do curl -fsS http://127.0.0.1:3903/health 2>/dev/null | grep -i operational && break; sleep 1; done
+  expect: "[Oo]perational"
+"Garage: an object goes in over S3 and comes back":
+  run: >-
+    g="garage -c /etc/garage.toml";
+    $g bucket info nami-check >/dev/null 2>&1 || $g bucket create nami-check >/dev/null;
+    $g key info nami-check-key >/dev/null 2>&1 || $g key create nami-check-key >/dev/null;
+    $g bucket allow nami-check --read --write --key nami-check-key >/dev/null;
+    k=$($g key info nami-check-key --show-secret);
+    id=$(echo "$k" | awk '/Key ID/ {print $NF}'); secret=$(echo "$k" | awk '/Secret key/ {print $NF}');
+    echo 'kept by garage' > /tmp/garage-note.txt;
+    curl -fsS --aws-sigv4 aws:amz:garage:s3 --user "$id:$secret" -T /tmp/garage-note.txt http://127.0.0.1:3900/nami-check/note.txt &&
+    curl -fsS --aws-sigv4 aws:amz:garage:s3 --user "$id:$secret" http://127.0.0.1:3900/nami-check/note.txt
+  expect: "^kept by garage$"

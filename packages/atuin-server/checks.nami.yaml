@@ -1,0 +1,11 @@
+"Atuin server: atuin-server.service runs":
+  run: systemctl is-active atuin-server.service
+  expect: "^active$"
+"Atuin server: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8889/ 2>/dev/null && break; sleep 1; done
+  expect: '"version":'
+"Atuin server: an account can register":
+  run: >-
+    curl -fsS -H 'Content-Type: application/json' -d '{"username":"ada","email":"ada@example.org","password":"nami-check-123"}'
+    http://127.0.0.1:8889/register
+  expect: '"session":'

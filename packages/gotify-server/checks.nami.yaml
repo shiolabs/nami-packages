@@ -1,0 +1,13 @@
+"Gotify: gotify.service runs":
+  run: systemctl is-active gotify.service
+  expect: "^active$"
+"Gotify: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:8070/health && break; sleep 1; done
+  expect: '"health": ?"green"'
+"Gotify: a message comes through":
+  run: >-
+    pw=$(cat /var/lib/gotify/admin-password);
+    token=$(curl -fsS -u "admin:$pw" -H 'Content-Type: application/json' -d '{"name":"nami check"}' http://127.0.0.1:8070/application | grep -o '"token":"[^"]*' | cut -d'"' -f4);
+    curl -fsS "http://127.0.0.1:8070/message?token=$token" -F message='nami check' >/dev/null;
+    curl -fsS -u "admin:$pw" http://127.0.0.1:8070/message
+  expect: '"message": ?"nami check"'

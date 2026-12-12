@@ -1,0 +1,16 @@
+"Authelia: authelia.service runs":
+  run: systemctl is-active authelia.service
+  expect: "^active$"
+"Authelia: it answers":
+  run: for i in $(seq 60); do curl -fsS http://127.0.0.1:9092/api/health 2>/dev/null && break; sleep 1; done
+  expect: '"status": ?"OK"'
+"Authelia: admin signs in with the generated password":
+  run: >-
+    curl -fsS -H 'Content-Type: application/json' -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: auth.lab.home.arpa'
+    -d "{\"username\":\"admin\",\"password\":\"$(cat /var/lib/authelia/admin-password)\"}" http://127.0.0.1:9092/api/firstfactor
+  expect: '"status": ?"OK"'
+"Authelia: a wrong password doesn't":
+  run: >-
+    curl -sS -H 'Content-Type: application/json' -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: auth.lab.home.arpa'
+    -d '{"username":"admin","password":"wrong"}' http://127.0.0.1:9092/api/firstfactor
+  expect: '"status": ?"KO"'

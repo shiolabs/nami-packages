@@ -1,0 +1,97 @@
+# Gitea: git hosting with issues, pull requests and CI.
+#
+# Sets up (system.nami.yaml):
+#   gitea.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); data in /var/lib/gitea (SQLite database,
+#     repositories, LFS); its secrets are generated there on first start
+#   /etc/gitea/app.ini: HTTP on 127.0.0.1:3002, built-in SSH server on
+#     port 2223 (user git), INSTALL_LOCK; the service restarts when it changes
+#   /etc/firewall/allow.d/gitea.conf: tcp 2223 (namiOS's firewall)
+#   + git
+#   /etc/homelab/services.d/gitea.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The first account made at http://localhost:3002 is the admin. Clone over
+# SSH as ssh://git@<host>:2223/<owner>/<repo>.git.
+#
+# Any app.ini setting (https://docs.gitea.com/administration/config-cheat-sheet)
+# can be changed from system.nami.yaml, for example to serve it behind Caddy:
+#
+#   services:
+#     - gitea:
+#         /etc/gitea/app.ini:
+#           server:
+#             DOMAIN: git.example.org
+#             ROOT_URL: https://git.example.org/
+packages:
+  - nixpkgs:git
+services:
+  - gitea:
+      script: |
+        # Its secrets, made once and kept with its data.
+        umask 077
+        mkdir -p /var/lib/gitea/secrets
+        cd /var/lib/gitea/secrets
+        [ -s secret_key ] || gitea generate secret SECRET_KEY > secret_key
+        [ -s internal_token ] || gitea generate secret INTERNAL_TOKEN > internal_token
+        [ -s jwt_secret ] || gitea generate secret JWT_SECRET > jwt_secret
+        [ -s lfs_jwt_secret ] || gitea generate secret JWT_SECRET > lfs_jwt_secret
+        cd /var/lib/gitea
+        exec gitea web --config /etc/gitea/app.ini --work-path /var/lib/gitea
+      env:
+        HOME: /var/lib/gitea
+      # On a Mac, as nobody: Gitea won't run as root.
+      macos:
+        user: nobody
+        systemd:
+          Service:
+            StateDirectory: gitea
+      after:
+        - network-online.target
+      /etc/gitea/app.ini:
+        APP_NAME: Gitea
+        RUN_MODE: prod
+        WORK_PATH: /var/lib/gitea
+        server:
+          PROTOCOL: http
+          HTTP_ADDR: 127.0.0.1
+          HTTP_PORT: 3002
+          DOMAIN: localhost
+          ROOT_URL: http://localhost:3002/
+          APP_DATA_PATH: /var/lib/gitea/data
+          START_SSH_SERVER: true
+          SSH_PORT: 2223
+          SSH_LISTEN_PORT: 2223
+          BUILTIN_SSH_SERVER_USER: git
+          LFS_START_SERVER: true
+          LFS_JWT_SECRET_URI: file:/var/lib/gitea/secrets/lfs_jwt_secret
+        database:
+          DB_TYPE: sqlite3
+          PATH: /var/lib/gitea/data/gitea.db
+        repository:
+          ROOT: /var/lib/gitea/repositories
+        security:
+          INSTALL_LOCK: true
+          SECRET_KEY_URI: file:/var/lib/gitea/secrets/secret_key
+          INTERNAL_TOKEN_URI: file:/var/lib/gitea/secrets/internal_token
+        oauth2:
+          JWT_SECRET_URI: file:/var/lib/gitea/secrets/jwt_secret
+        log:
+          MODE: console
+          LEVEL: Info
+files:
+  /etc/homelab/services.d/gitea.json:
+    content:
+      name: Gitea
+      host: gitea
+      port: 3002
+      icon: gitea
+      check: /api/healthz
+      data:
+        - /var/lib/gitea
+    restarts: homelab-sync.service
+  /etc/firewall/allow.d/gitea.conf:
+    content: |
+      [allow]
+      Gitea (git over SSH) = tcp 2223
+    restarts: firewall.service

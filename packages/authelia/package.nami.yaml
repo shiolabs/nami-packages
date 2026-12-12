@@ -1,0 +1,87 @@
+# Authelia: sign-in portal with two-factor login, in front of your other
+# services through the web server's forward auth.
+#
+# Sets up (system.nami.yaml):
+#   authelia.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); data in /var/lib/authelia (SQLite
+#     database, users.yml, notification.txt); HTTP on 127.0.0.1:9092
+#   /etc/authelia/configuration.yml: session cookies for lab.home.arpa with the
+#     portal at https://auth.lab.home.arpa, one factor for every site, emails
+#     written to /var/lib/authelia/notification.txt; the service restarts
+#     when it changes
+#   /var/lib/authelia/: its JWT, session and storage secrets, and the user
+#     admin with a generated password in admin-password (root only), made
+#     on first start
+#   /etc/homelab/services.d/authelia.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Set your own domain before you use it, in system.nami.yaml:
+#
+#   services:
+#     - authelia:
+#         /etc/authelia/configuration.yml:
+#           session:
+#             cookies:
+#               - domain: example.org
+#                 authelia_url: https://auth.example.org
+#
+# Then serve it behind Caddy, and put a site behind it with
+# `forward_auth localhost:9092 { uri /api/authz/forward-auth
+# copy_headers Remote-User Remote-Groups Remote-Email Remote-Name }`.
+# Add people to /var/lib/authelia/users.yml (password hashes from
+# `authelia crypto hash generate argon2`).
+packages:
+  - openssl
+services:
+  - authelia:
+      script: |
+        d=/var/lib/authelia
+        umask 077
+        for s in jwt-secret session-secret storage-key; do
+          [ -s $d/$s ] || openssl rand -hex 48 > $d/$s
+        done
+        if [ ! -s $d/users.yml ]; then
+          openssl rand -base64 18 | tr -d '/+\n' > $d/admin-password
+          hash=$(authelia crypto hash generate argon2 --password "$(cat $d/admin-password)" | sed -n 's/^Digest: //p')
+          printf 'users:\n  admin:\n    displayname: Admin\n    password: "%s"\n    email: admin@lab.home.arpa\n    groups: [admins]\n' "$hash" > $d/users.yml
+        fi
+        export AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=$d/jwt-secret
+        export AUTHELIA_SESSION_SECRET_FILE=$d/session-secret
+        export AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=$d/storage-key
+        exec authelia --config /etc/authelia/configuration.yml
+      env:
+        HOME: /var/lib/authelia
+      after:
+        - network-online.target
+      /etc/authelia/configuration.yml:
+        server:
+          address: tcp://127.0.0.1:9092/
+        log:
+          level: info
+        theme: auto
+        authentication_backend:
+          file:
+            path: /var/lib/authelia/users.yml
+        access_control:
+          default_policy: one_factor
+        session:
+          cookies:
+            - domain: lab.home.arpa
+              authelia_url: https://auth.lab.home.arpa
+        storage:
+          local:
+            path: /var/lib/authelia/db.sqlite3
+        notifier:
+          filesystem:
+            filename: /var/lib/authelia/notification.txt
+files:
+  /etc/homelab/services.d/authelia.json:
+    content:
+      name: Authelia
+      host: auth
+      port: 9092
+      icon: authelia
+      check: /api/health
+      data:
+        - /var/lib/authelia
+    restarts: homelab-sync.service

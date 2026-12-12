@@ -1,0 +1,82 @@
+# Headscale: coordination server for Tailscale clients, your own instead of
+# Tailscale's.
+#
+# Sets up (system.nami.yaml):
+#   headscale.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); data in /var/lib/headscale (SQLite
+#     database, its Noise private key, generated on first start); HTTP on
+#     127.0.0.1:8085; the headscale command talks to it over
+#     /run/headscale/headscale.sock (root)
+#   /etc/headscale/config.yaml: addresses 100.64.0.0/10 and
+#     fd7a:115c:a1e0::/48, Tailscale's public relays (DERP), MagicDNS
+#     names under ts.home.arpa; the service restarts when it changes
+#   /etc/homelab/services.d/headscale.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Clients need to reach it over HTTPS: serve it behind Caddy and set its
+# address in system.nami.yaml:
+#
+#   services:
+#     - headscale:
+#         /etc/headscale/config.yaml:
+#           server_url: https://headscale.example.org
+#
+# Then `sudo headscale users create ada`, and on a client
+# `tailscale up --login-server https://headscale.example.org`; approve it
+# with the `headscale nodes register` line the client prints.
+services:
+  - headscale:
+      run: headscale serve --config /etc/headscale/config.yaml
+      env:
+        HOME: /var/lib/headscale
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          RuntimeDirectory: headscale
+          RuntimeDirectoryMode: "0755"
+      /etc/headscale/config.yaml:
+        server_url: http://127.0.0.1:8085
+        listen_addr: 127.0.0.1:8085
+        metrics_listen_addr: 127.0.0.1:9098
+        grpc_listen_addr: 127.0.0.1:50443
+        grpc_allow_insecure: false
+        noise:
+          private_key_path: /var/lib/headscale/noise_private.key
+        prefixes:
+          v4: 100.64.0.0/10
+          v6: fd7a:115c:a1e0::/48
+          allocation: sequential
+        derp:
+          server:
+            enabled: false
+          urls:
+            - https://controlplane.tailscale.com/derpmap/default
+          auto_update_enabled: true
+          update_frequency: 24h
+        database:
+          type: sqlite
+          sqlite:
+            path: /var/lib/headscale/db.sqlite
+        dns:
+          magic_dns: true
+          base_domain: ts.home.arpa
+          nameservers:
+            global:
+              - 1.1.1.1
+              - 9.9.9.9
+        unix_socket: /run/headscale/headscale.sock
+        unix_socket_permission: "0770"
+        log:
+          level: info
+files:
+  /etc/homelab/services.d/headscale.json:
+    content:
+      name: Headscale
+      host: headscale
+      port: 8085
+      icon: headscale
+      check: /health
+      data:
+        - /var/lib/headscale
+    restarts: homelab-sync.service
