@@ -24,7 +24,7 @@
 #             DOMAIN: git.example.org
 #             ROOT_URL: https://git.example.org/
 packages:
-  - git
+  - nixpkgs:git
 services:
   - forgejo:
       script: |
