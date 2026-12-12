@@ -1,0 +1,47 @@
+# Unbound: validating, caching DNS resolver that asks the root servers
+# itself (no upstream provider).
+#
+# Sets up (system.nami.yaml):
+#   unbound.service: systemd system unit, enabled at boot, runs as a dynamic
+#     user (DynamicUser); DNSSEC root key in /var/lib/unbound/root.key
+#     (kept up to date by unbound); DNS on 127.0.0.1:5334
+#   /etc/unbound/unbound.conf: the service restarts when it changes
+#
+# Use it as the upstream of a filtering DNS server, for example blocky:
+#
+#   services:
+#     - blocky:
+#         /etc/blocky/config.yml:
+#           upstreams:
+#             groups:
+#               default:
+#                 - 127.0.0.1:5334
+#
+# To answer your network on port 53 itself, see the blocky package's
+# comments: the same port, resolved and firewall lines.
+services:
+  - unbound:
+      script: |
+        # The root's DNSSEC key, made once from the one unbound ships.
+        unbound-anchor -a /var/lib/unbound/root.key || true
+        exec unbound -d -p -c /etc/unbound/unbound.conf
+      env:
+        HOME: /var/lib/unbound
+      after:
+        - network-online.target
+      /etc/unbound/unbound.conf: |
+        server:
+          interface: 127.0.0.1@5334
+          access-control: 127.0.0.0/8 allow
+          username: ""
+          chroot: ""
+          directory: /var/lib/unbound
+          auto-trust-anchor-file: /var/lib/unbound/root.key
+          use-syslog: no
+          verbosity: 1
+          harden-glue: yes
+          harden-dnssec-stripped: yes
+          prefetch: yes
+          qname-minimisation: yes
+        remote-control:
+          control-enable: no

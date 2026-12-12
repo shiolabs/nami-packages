@@ -1,0 +1,48 @@
+# Node-RED: wire devices, APIs and services together as flows, in the browser.
+#
+# Sets up (system.nami.yaml):
+#   node-red.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); flows, credentials and installed nodes in
+#     /var/lib/node-red; editor and HTTP nodes on 127.0.0.1:1880
+#   /etc/node-red/settings.js: the service restarts when it changes
+#   /etc/homelab/services.d/node-red.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The editor is at http://localhost:1880, with no password: anyone on this
+# computer can change the flows. Before serving it to other computers,
+# behind Caddy, give it one: make a hash with `node-red admin hash-pw`,
+# then in system.nami.yaml (the whole file):
+#
+#   services:
+#     - node-red:
+#         /etc/node-red/settings.js: |
+#           module.exports = {
+#             uiHost: "127.0.0.1", uiPort: 1880, flowFile: "flows.json",
+#             adminAuth: { type: "credentials", users: [
+#               { username: "admin", password: "<the hash>", permissions: "*" } ] }
+#           };
+services:
+  - node-red:
+      run: node-red --userDir /var/lib/node-red --settings /etc/node-red/settings.js
+      env:
+        HOME: /var/lib/node-red
+      after:
+        - network-online.target
+      /etc/node-red/settings.js: |
+        module.exports = {
+          uiHost: "127.0.0.1",
+          uiPort: 1880,
+          flowFile: "flows.json",
+          diagnostics: { enabled: false },
+        };
+files:
+  /etc/homelab/services.d/node-red.json:
+    content:
+      name: Node-RED
+      host: node-red
+      port: 1880
+      icon: node-red
+      check: /
+      data:
+        - /var/lib/node-red
+    restarts: homelab-sync.service

@@ -1,0 +1,11 @@
+"ESPHome: esphome.service runs":
+  run: systemctl is-active esphome.service
+  expect: "^active$"
+"ESPHome: its dashboard answers":
+  run: for i in $(seq 300); do curl -fsS http://127.0.0.1:6052/ 2>/dev/null | grep -m1 -o 'ESPHome Device Builder' && break; sleep 1; done
+  expect: "^ESPHome Device Builder$"
+"ESPHome: it reads a device's file":
+  run: >-
+    printf 'esphome:\n  name: nami-check\nesp32:\n  board: esp32dev\n' > /var/lib/esphome/nami-check.yaml &&
+    for i in $(seq 20); do curl -fsS http://127.0.0.1:6052/devices | grep -o '"name": *"nami-check"' && break; sleep 1; done
+  expect: '"name": ?"nami-check"'

@@ -1,0 +1,63 @@
+# AdGuard Home: DNS server that blocks ads and trackers, with a web page
+# for its lists, clients and query log.
+#
+# Sets up (system.nami.yaml):
+#   adguardhome.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); its settings and query log in
+#     /var/lib/adguardhome (AdGuardHome.yaml, copied from
+#     /etc/adguardhome/AdGuardHome.yaml on first start: changes on the web
+#     page are kept there); web page on 127.0.0.1:3003; DNS on
+#     127.0.0.1:5354; upstreams Quad9 and Cloudflare (DoH); the AdGuard DNS
+#     filter list
+#   /etc/homelab/services.d/adguardhome.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# The web page has no password at first: set one under Settings before
+# serving it to other computers. To serve your network on port 53, change
+# its DNS address on the web page (Settings > DNS settings), and give it the
+# port as the blocky package's comments show: resolved's stub off,
+# tcp/udp 53 open, CAP_NET_BIND_SERVICE under systemd: Service:.
+services:
+  - adguardhome:
+      script: |
+        d=/var/lib/adguardhome
+        [ -s $d/AdGuardHome.yaml ] || install -m 600 /etc/adguardhome/AdGuardHome.yaml $d/AdGuardHome.yaml
+        exec AdGuardHome --config $d/AdGuardHome.yaml --work-dir $d --no-check-update
+      env:
+        HOME: /var/lib/adguardhome
+      after:
+        - network-online.target
+      /etc/adguardhome/AdGuardHome.yaml:
+        schema_version: 35
+        http:
+          address: 127.0.0.1:3003
+        users: []
+        dns:
+          bind_hosts:
+            - 127.0.0.1
+          port: 5354
+          upstream_dns:
+            - https://dns.quad9.net/dns-query
+            - https://cloudflare-dns.com/dns-query
+          bootstrap_dns:
+            - 9.9.9.9
+            - 1.1.1.1
+        filtering:
+          protection_enabled: true
+          filtering_enabled: true
+        filters:
+          - enabled: true
+            url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+            name: AdGuard DNS filter
+            id: 1
+files:
+  /etc/homelab/services.d/adguardhome.json:
+    content:
+      name: AdGuard Home
+      host: adguard
+      port: 3003
+      icon: adguard-home
+      check: /control/status
+      data:
+        - /var/lib/adguardhome
+    restarts: homelab-sync.service

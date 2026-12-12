@@ -1,0 +1,69 @@
+# Samba: file shares for Windows, Mac and Linux computers on your network.
+#
+# Sets up (system.nami.yaml):
+#   samba.service: systemd system unit, enabled at boot, runs smbd as root
+#     (it changes to each person's own user for their files); SMB on port
+#     445, all addresses (it's meant for the network); its state in
+#     /var/lib/samba, /var/cache/samba and /run/samba
+#   /etc/samba/smb.conf: one share, shared, at /srv/samba/shared, for any
+#     Samba user, files kept in the group users; no guests; the service
+#     restarts when it changes
+#   /etc/firewall/allow.d/samba.conf: tcp 445 (namiOS's firewall)
+#
+# Give a person on this computer a Samba password: `sudo smbpasswd -a ada`.
+# Then open smb://<this computer>/shared (on Windows, \\<this computer>\shared).
+# More shares, in system.nami.yaml (the whole file):
+#
+#   services:
+#     - samba:
+#         /etc/samba/smb.conf: |
+#           [global]
+#           ...
+#           [photos]
+#           path = /srv/photos
+#           valid users = ada
+#           writable = yes
+services:
+  - samba:
+      script: |
+        mkdir -p /var/lib/samba/private /var/cache/samba /srv/samba/shared
+        chgrp users /srv/samba/shared && chmod 2775 /srv/samba/shared
+        exec smbd --foreground --no-process-group --debug-stdout --configfile=/etc/samba/smb.conf
+      user: root
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          StateDirectory: samba
+          CacheDirectory: samba
+          RuntimeDirectory: samba
+      /etc/samba/smb.conf: |
+        [global]
+        server string = Samba on %h
+        server role = standalone server
+        map to guest = never
+        security = user
+        passdb backend = tdbsam:/var/lib/samba/private/passdb.tdb
+        private dir = /var/lib/samba/private
+        state directory = /var/lib/samba
+        cache directory = /var/cache/samba
+        lock directory = /run/samba
+        pid directory = /run/samba
+        ncalrpc dir = /run/samba/ncalrpc
+        log level = 1
+        logging = stdout
+        disable spoolss = yes
+        load printers = no
+        printcap name = /dev/null
+        [shared]
+        path = /srv/samba/shared
+        writable = yes
+        force group = users
+        create mask = 0664
+        directory mask = 2775
+files:
+  /etc/firewall/allow.d/samba.conf:
+    content: |
+      [allow]
+      File sharing (SMB) = tcp 445
+    restarts: firewall.service

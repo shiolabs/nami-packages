@@ -1,0 +1,12 @@
+"Mosquitto: mosquitto.service runs":
+  run: systemctl is-active mosquitto.service
+  expect: "^active$"
+"Mosquitto: a message comes through":
+  run: >-
+    pw=$(cat /var/lib/mosquitto/mqtt-password);
+    for i in $(seq 30); do mosquitto_pub -h 127.0.0.1 -u mqtt -P "$pw" -t nami/check -m 'nami check' -r && break; sleep 1; done;
+    mosquitto_sub -h 127.0.0.1 -u mqtt -P "$pw" -t nami/check -C 1 -W 10
+  expect: "^nami check$"
+"Mosquitto: without the password, no":
+  run: mosquitto_sub -h 127.0.0.1 -t nami/check -C 1 -W 5 2>&1
+  expect: "[Nn]ot authori[sz]ed|[Rr]efused"

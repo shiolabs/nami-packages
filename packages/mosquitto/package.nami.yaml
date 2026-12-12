@@ -1,0 +1,43 @@
+# Mosquitto: MQTT broker, for sensors, switches and home automation.
+#
+# Sets up (system.nami.yaml):
+#   mosquitto.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser); retained messages in /var/lib/mosquitto;
+#     MQTT on port 1883, all addresses (it's meant for the network), with
+#     a password needed
+#   /etc/mosquitto/mosquitto.conf: the service restarts when it changes
+#   /var/lib/mosquitto/passwords: the user mqtt, with a generated password
+#     in /var/lib/mosquitto/mqtt-password (root only); written on first start
+#   /etc/firewall/allow.d/mosquitto.conf: tcp 1883 (namiOS's firewall)
+#
+# Devices connect as mqtt with that password. More users:
+# `sudo mosquitto_passwd /var/lib/mosquitto/passwords <name>`, then
+# `sudo systemctl restart mosquitto`.
+services:
+  - mosquitto:
+      script: |
+        d=/var/lib/mosquitto
+        if [ ! -s $d/passwords ]; then
+          umask 077
+          head -c 18 /dev/urandom | base64 | tr -d '/+\n' > $d/mqtt-password
+          touch $d/passwords
+          mosquitto_passwd -b $d/passwords mqtt "$(cat $d/mqtt-password)"
+        fi
+        exec mosquitto -c /etc/mosquitto/mosquitto.conf
+      env:
+        HOME: /var/lib/mosquitto
+      after:
+        - network-online.target
+      /etc/mosquitto/mosquitto.conf: |
+        persistence true
+        persistence_location /var/lib/mosquitto/
+        log_dest stderr
+        listener 1883
+        allow_anonymous false
+        password_file /var/lib/mosquitto/passwords
+files:
+  /etc/firewall/allow.d/mosquitto.conf:
+    content: |
+      [allow]
+      MQTT = tcp 1883
+    restarts: firewall.service

@@ -1,0 +1,43 @@
+# ESPHome: firmware for ESP32 and ESP8266 boards from YAML files, with a
+# dashboard (ESPHome Device Builder) to write, build and flash them.
+#
+# Sets up (system.nami.yaml):
+#   esphome.service: ESPHome Device Builder; systemd system unit, enabled
+#     at boot, runs as a dynamic user (DynamicUser); device files and
+#     builds in /var/lib/esphome; dashboard on 127.0.0.1:6052
+#   + esphome-device-builder
+#   /etc/homelab/services.d/esphome.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Open the dashboard at http://localhost:6052. The first build of a board
+# downloads its toolchain into /var/lib/esphome (a few hundred MB).
+# Flashing over USB needs the board's serial port: in system.nami.yaml,
+#
+#   services:
+#     - esphome:
+#         systemd:
+#           Service:
+#             SupplementaryGroups: dialout
+packages:
+  - esphome-device-builder
+services:
+  - esphome:
+      run: >-
+        esphome-device-builder /var/lib/esphome --host 127.0.0.1 --port 6052
+        --remote-build-host 127.0.0.1
+      env:
+        HOME: /var/lib/esphome
+        PLATFORMIO_CORE_DIR: /var/lib/esphome/.platformio
+      after:
+        - network-online.target
+files:
+  /etc/homelab/services.d/esphome.json:
+    content:
+      name: ESPHome
+      host: esphome
+      port: 6052
+      icon: esphome
+      check: /
+      data:
+        - /var/lib/esphome
+    restarts: homelab-sync.service

@@ -1,0 +1,12 @@
+"Node-RED: node-red.service runs":
+  run: systemctl is-active node-red.service
+  expect: "^active$"
+"Node-RED: its editor answers":
+  run: for i in $(seq 90); do curl -fsS http://127.0.0.1:1880/ | grep -o '<title>[^<]*' && break; sleep 1; done
+  expect: "Node-RED"
+"Node-RED: a flow deployed over its API runs":
+  run: >-
+    curl -fsS -H 'Content-Type: application/json' -H 'Node-RED-Deployment-Type: full' -X POST http://127.0.0.1:1880/flows
+    -d '[{"id":"t1","type":"tab","label":"check"},{"id":"in1","z":"t1","type":"http in","url":"/nami-check","method":"get","wires":[["fn1"]]},{"id":"fn1","z":"t1","type":"change","rules":[{"t":"set","p":"payload","pt":"msg","to":"flow ran","tot":"str"}],"wires":[["out1"]]},{"id":"out1","z":"t1","type":"http response","wires":[]}]' >/dev/null &&
+    for i in $(seq 20); do curl -fsS http://127.0.0.1:1880/nami-check && break; sleep 1; done
+  expect: "^flow ran"

@@ -1,0 +1,83 @@
+# Traefik: reverse proxy and load balancer, with routes from files.
+#
+# Sets up (system.nami.yaml):
+#   traefik.service: systemd system unit, enabled at boot, runs as a
+#     dynamic user (DynamicUser), with CAP_NET_BIND_SERVICE for ports 80
+#     and 443; certificates in /var/lib/traefik; HTTP on port 80 and HTTPS
+#     on port 443, all addresses; its dashboard and API on 127.0.0.1:8099
+#   /etc/traefik/traefik.yml: entry points web (80) and websecure (443),
+#     routes from the files in /etc/traefik/dynamic/; the service restarts
+#     when it changes
+#   /etc/firewall/allow.d/traefik.conf: tcp 80, tcp 443 (namiOS's firewall)
+#   /etc/homelab/services.d/traefik.json: for the homelab package: its
+#     site, dashboard tile, status check and backup
+#
+# Ports 80 and 443 are also Caddy's and nginx's: run one of them. A route,
+# in system.nami.yaml (Traefik reads new files in that folder by itself):
+#
+#   files:
+#     /etc/traefik/dynamic/app.yml:
+#       http:
+#         routers:
+#           app:
+#             rule: Host(`app.example.org`)
+#             service: app
+#         services:
+#           app:
+#             loadBalancer:
+#               servers:
+#                 - url: http://127.0.0.1:3000
+services:
+  - traefik:
+      run: traefik --configFile=/etc/traefik/traefik.yml
+      env:
+        HOME: /var/lib/traefik
+      after:
+        - network-online.target
+      systemd:
+        Service:
+          AmbientCapabilities: CAP_NET_BIND_SERVICE
+          CapabilityBoundingSet: CAP_NET_BIND_SERVICE
+      /etc/traefik/traefik.yml:
+        entryPoints:
+          web:
+            address: ":80"
+          websecure:
+            address: ":443"
+          traefik:
+            address: 127.0.0.1:8099
+        api:
+          dashboard: true
+          insecure: true
+        ping:
+          entryPoint: traefik
+        providers:
+          file:
+            directory: /etc/traefik/dynamic
+            watch: true
+        global:
+          checkNewVersion: false
+          sendAnonymousUsage: false
+      /etc/traefik/dynamic/welcome.yml:
+        http:
+          routers:
+            welcome:
+              rule: Host(`localhost`)
+              entryPoints:
+                - web
+              service: ping@internal
+files:
+  /etc/homelab/services.d/traefik.json:
+    content:
+      name: Traefik
+      host: traefik
+      port: 8099
+      icon: traefik
+      check: /ping
+    restarts: homelab-sync.service
+  /etc/firewall/allow.d/traefik.conf:
+    content: |
+      [allow]
+      Web server (HTTP) = tcp 80
+      Web server (HTTPS) = tcp 443
+    restarts: firewall.service
