@@ -7,10 +7,14 @@
 //     Up searches this session's history
 //   + bash-preexec
 // Nothing leaves the computer unless you run `atuin register` or `atuin login`.
-from nixpkgs import bash-preexec
+from nixpkgs import {
+	atuin
+	bash-preexec
+}
 
 package atuin {
 	packages {
+		atuin
 		bash-preexec  // bash's hooks, which atuin needs there
 	}
 	files {

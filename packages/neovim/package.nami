@@ -7,10 +7,14 @@
 //     highlight, yank highlight; then requires lua/user.lua if it exists
 //   EDITOR and VISUAL: nvim
 //   + wl-clipboard (the clipboard on Wayland)
-from nixpkgs import wl-clipboard
+from nixpkgs import {
+	neovim
+	wl-clipboard
+}
 
 package neovim {
 	packages {
+		neovim
 		wl-clipboard  // the clipboard on Wayland
 	}
 	environment {
