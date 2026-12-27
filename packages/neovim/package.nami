@@ -1,0 +1,53 @@
+// Neovim with a small config.
+//
+// Sets up (user.nami):
+//   ~/.config/nvim/init.lua: leader Space, number, mouse, clipboard
+//     unnamedplus, ignorecase + smartcase, undofile, signcolumn, splits
+//     right/below, 4-space indent, termguicolors, Esc clears search
+//     highlight, yank highlight; then requires lua/user.lua if it exists
+//   EDITOR and VISUAL: nvim
+//   + wl-clipboard (the clipboard on Wayland)
+from nixpkgs import wl-clipboard
+
+package neovim {
+	packages {
+		wl-clipboard  // the clipboard on Wayland
+	}
+	environment {
+		EDITOR "nvim"
+		VISUAL "nvim"
+	}
+	files {
+		~/.config/nvim/init.lua `
+			vim.g.mapleader = " "
+			vim.g.maplocalleader = " "
+
+			local o = vim.opt
+			o.number = true
+			o.mouse = "a"
+			o.clipboard = "unnamedplus"
+			o.ignorecase = true
+			o.smartcase = true
+			o.undofile = true
+			o.signcolumn = "yes"
+			o.splitright = true
+			o.splitbelow = true
+			o.scrolloff = 5
+			o.updatetime = 250
+			o.expandtab = true
+			o.shiftwidth = 4
+			o.tabstop = 4
+			o.termguicolors = true
+
+			-- Esc clears the search's highlight.
+			vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
+			-- What you copy flashes.
+			vim.api.nvim_create_autocmd("TextYankPost", {
+			  callback = function() (vim.hl or vim.highlight).on_yank() end,
+			})
+
+			-- Your own: ~/.config/nvim/lua/user.lua, if you make one.
+			pcall(require, "user")
+			`
+	}
+}

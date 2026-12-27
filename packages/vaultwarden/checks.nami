@@ -1,0 +1,14 @@
+test "Vaultwarden: vaultwarden.service runs" {
+	command "systemctl is-active vaultwarden.service"
+	expect "^active$"
+}
+
+test "Vaultwarden: it answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:8222/alive && break; sleep 1; done"
+	expect `^"?[0-9]{4}-`
+}
+
+test "Vaultwarden: its web vault" {
+	command "curl -fsS http://127.0.0.1:8222/ | grep -o '<title[^>]*>[^<]*'"
+	expect "Vaultwarden Web"
+}

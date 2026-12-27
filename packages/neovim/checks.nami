@@ -1,0 +1,14 @@
+test "Neovim: it reads its settings" {
+	command `nvim --headless '+lua io.write(tostring(vim.o.number) .. " " .. vim.g.mapleader .. "|")' +qa 2>&1`
+	expect `^true  \|`
+}
+
+test "Neovim: no errors while starting" {
+	command "nvim --headless +qa 2>&1 | wc -l"
+	expect "^0$"
+}
+
+test "Neovim: your editor" {
+	command `bash -ic 'echo "$EDITOR"' 2>/dev/null`
+	expect "^nvim$"
+}

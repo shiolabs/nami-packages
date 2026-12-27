@@ -1,0 +1,19 @@
+test "Vikunja: vikunja.service runs" {
+	command "systemctl is-active vikunja.service"
+	expect "^active$"
+}
+
+test "Vikunja: its API answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:3456/api/v1/info && break; sleep 1; done"
+	expect `"version":`
+}
+
+test "Vikunja: an account can be made and log in" {
+	command `curl -fsS -H 'Content-Type: application/json' -d '{"username":"ada","email":"ada@example.org","password":"nami-check-123"}' http://127.0.0.1:3456/api/v1/register >/dev/null; curl -fsS -H 'Content-Type: application/json' -d '{"username":"ada","password":"nami-check-123"}' http://127.0.0.1:3456/api/v1/login`
+	expect `"token": ?"ey`
+}
+
+test "Vikunja: its web app" {
+	command "curl -fsS http://127.0.0.1:3456/ | grep -o '<title>[^<]*'"
+	expect "Vikunja"
+}

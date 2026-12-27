@@ -1,0 +1,53 @@
+// Ollama: local LLM server, API on http://localhost:11434.
+//
+// Run a model: `ollama run llama3.2`.
+//
+// Sets up (system.nami):
+//   ollama.service: systemd system unit, enabled at boot, runs as a dynamic
+//     user (DynamicUser); OLLAMA_HOST 127.0.0.1:11434, models in
+//     /var/lib/ollama/models
+//   /etc/homelab/services.d/ollama.json: for the homelab package: its
+//     site, dashboard tile, status check and backup
+//
+// This is the CPU build. For a GPU, fork it and add a name line inside
+// `package ollama {`: `name ollama-cuda` (NVIDIA, with its driver),
+// `name ollama-rocm` (AMD) or `name ollama-vulkan`.
+//
+// To serve other computers, in system.nami (and open tcp 11434):
+//
+//   services {
+//     ollama {
+//       environment {
+//         OLLAMA_HOST "0.0.0.0:11434"
+//       }
+//     }
+//   }
+package ollama {
+	services {
+		ollama {
+			run "ollama serve"
+			environment {
+				OLLAMA_HOST "127.0.0.1:11434"
+				OLLAMA_MODELS "/var/lib/ollama/models"
+				HOME "/var/lib/ollama"
+			}
+			after {
+				network-online.target
+			}
+		}
+	}
+	files {
+		/etc/homelab/services.d/ollama.json {
+			content {
+				name "Ollama"
+				host "ollama"
+				port 11434
+				icon "ollama"
+				check "/api/version"
+			}
+			restarts {
+				homelab-sync.service
+			}
+		}
+	}
+}

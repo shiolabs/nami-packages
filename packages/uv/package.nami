@@ -1,0 +1,22 @@
+// uv 0.13.13 from its GitHub release: static musl binaries for x86_64 and
+// aarch64.
+//
+// Installs: bin/uv, bin/uvx. Sets up nothing else.
+// To update: change version, and each url and sha256 (on the release page).
+package uv {
+	version 0.13.13
+	source {
+		x86_64-linux {
+			url "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-musl.tar.gz"
+			sha256 "926d1122d4033fc7ff0d710d65430d98fdb2fad1fd527ee7fb78ad244910a271"
+		}
+		aarch64-linux {
+			url "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-unknown-linux-musl.tar.gz"
+			sha256 "f6eab0649a3544e687ef5ecacac27130054fbbb53251f9bc97302bd10cd95fbe"
+		}
+	}
+	install `
+		install -Dm755 uv $out/bin/uv
+		install -Dm755 uvx $out/bin/uvx
+		`
+}

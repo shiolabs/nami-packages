@@ -1,0 +1,9 @@
+test "Syncthing: it runs as you" {
+	command "systemctl --user is-active syncthing.service"
+	expect "^active$"
+}
+
+test "Syncthing: its page answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:8384/rest/noauth/health && break; sleep 1; done"
+	expect `"status": ?"OK"`
+}

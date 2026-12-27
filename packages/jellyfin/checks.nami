@@ -1,0 +1,15 @@
+test "Jellyfin: jellyfin.service runs" {
+	command "systemctl is-active jellyfin.service"
+	expect "^active$"
+}
+
+// (The first start sets up its database: a few minutes on a slow disk.)
+test "Jellyfin: it answers" {
+	command "for i in $(seq 300); do curl -fsS http://127.0.0.1:8096/health 2>/dev/null | grep -x Healthy && break; sleep 1; done"
+	expect "^Healthy"
+}
+
+test "Jellyfin: its web app" {
+	command "curl -fsSL http://127.0.0.1:8096/web/ | grep -o '<title[^>]*>[^<]*'"
+	expect "Jellyfin"
+}

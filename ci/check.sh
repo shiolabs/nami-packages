@@ -1,13 +1,9 @@
 #!/bin/bash
 # Test one package on a computer with nami (GitHub's runners): apply it from
-# its folder, then run its checks.nami.yaml. A check passes when
+# its folder, then run its checks.nami. A check passes when
 # a line of its command's output matches its expect: (grep -E).
-#   build, user: in a user.nami.yaml of their own, as you; checks as you.
-#   system: in /etc/nami/system.nami.yaml, with sudo; checks as root.
-# Before 0.24.2, nami set up a package's services and /etc files only on
-# namiOS, and elsewhere installed the program alone. So with such a nami,
-# off namiOS, a system package's package.nami.yaml is also listed as a set,
-# which applies everywhere: the computer then runs it as namiOS does.
+#   build, user: in a user.nami of their own, as you; checks as you.
+#   system: in /etc/nami/system.nami, with sudo; checks as root.
 # usage: ci/check.sh <name> [regex of checks' commands to leave out]
 set -u
 cd "$(dirname "$0")/.."
@@ -19,20 +15,15 @@ if [ "$kind" = system ]; then
   sudo mkdir -p /etc/nami/packages
   sudo rm -rf "/etc/nami/packages/$name"
   sudo cp -r "packages/$name" /etc/nami/packages/
-  set_line=
-  version=$(nami --version | awk '{print $2}')
-  if [ ! -e /run/booted-system/activate ] && [ "$(printf '%s\n0.24.2\n' "$version" | sort -V | head -1)" != 0.24.2 ]; then
-    set_line="  - ./packages/$name/package.nami.yaml"
-  fi
-  printf 'packages:\n  - ./packages/%s\n%s\n' "$name" "$set_line" | sudo tee /etc/nami/system.nami.yaml >/dev/null
+  printf 'from ./packages import %s\n\nsystem {\n\tpackages {\n\t\t%s\n\t}\n}\n' "$name" "$name" | sudo tee /etc/nami/system.nami >/dev/null
   sudo env NAMI_TEST=1 "$(command -v nami)" apply || exit 1
   as() { sudo env PATH="$PATH" timeout 900 bash -c "$1"; }
 else
   me=$(mktemp -d)
   mkdir -p "$me/packages"
   cp -r "packages/$name" "$me/packages/"
-  printf 'packages:\n  - ./packages/%s\n' "$name" > "$me/user.nami.yaml"
-  nami apply "$me/user.nami.yaml" || exit 1
+  printf 'from ./packages import %s\n\nuser %s {\n\tpackages {\n\t\t%s\n\t}\n}\n' "$name" "$(id -un)" "$name" > "$me/user.nami"
+  nami apply "$me/user.nami" || exit 1
   as() { (cd ~ && timeout 900 bash -c "$1"); }
 fi
 fails=0
@@ -45,14 +36,14 @@ while IFS=$'\t' read -r check run expect; do
     printf '%s\n' "$out" | tail -15 | sed 's/^/       | /'
     fails=$((fails + 1))
   fi
-done < <(python3 ci/checks.py "packages/$name/checks.nami.yaml" "$skip")
+done < <(nami config get --json --file "packages/$name/checks.nami" | python3 ci/checks.py "$skip")
 if [ "$fails" != 0 ]; then
   # What its services said, to see why.
   if [ "$kind" = system ] && command -v journalctl >/dev/null; then
-    for unit in $(python3 -c 'import sys, yaml
-for s in (yaml.safe_load(open(sys.argv[1])) or {}).get("services", []):
+    for unit in $(nami config get --json --file "packages/$name/package.nami" | python3 -c 'import json, sys
+for s in json.load(sys.stdin).get("services", []):
     n = s if isinstance(s, str) else next(iter(s))
-    print(n if "." in n else n + ".service")' "packages/$name/package.nami.yaml"); do
+    print(n if "." in n else n + ".service")'); do
       echo "-- $unit"
       sudo systemctl status --no-pager "$unit" 2>&1 | head -5
       sudo journalctl -u "$unit" -b --no-pager 2>&1 | tail -40

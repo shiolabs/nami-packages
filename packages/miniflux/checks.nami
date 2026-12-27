@@ -1,0 +1,19 @@
+test "Miniflux: its database runs" {
+	command "systemctl is-active miniflux-db.service"
+	expect "^active$"
+}
+
+test "Miniflux: miniflux.service runs" {
+	command "systemctl is-active miniflux.service"
+	expect "^active$"
+}
+
+test "Miniflux: it answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:8080/healthcheck && break; sleep 1; done"
+	expect "^OK"
+}
+
+test "Miniflux: its admin can log in" {
+	command "curl -fsS -u admin:$(cat /var/lib/miniflux/admin-password) http://127.0.0.1:8080/v1/me"
+	expect `"username": ?"admin"`
+}

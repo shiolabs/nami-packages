@@ -1,0 +1,19 @@
+test "LLDAP: lldap.service runs" {
+	command "systemctl is-active lldap.service"
+	expect "^active$"
+}
+
+test "LLDAP: its web page answers" {
+	command `for i in $(seq 60); do curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:17170/health 2>/dev/null && break; sleep 1; done`
+	expect "^200$"
+}
+
+test "LLDAP: admin logs in" {
+	command `curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$(cat /var/lib/lldap/admin-password)\"}" http://127.0.0.1:17170/auth/simple/login`
+	expect `"token": ?"ey`
+}
+
+test "LLDAP: its LDAP port answers" {
+	command "(exec 3<>/dev/tcp/127.0.0.1/3890) && echo open"
+	expect "^open$"
+}

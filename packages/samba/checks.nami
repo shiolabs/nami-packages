@@ -1,0 +1,19 @@
+test "Samba: samba.service runs" {
+	command "systemctl is-active samba.service"
+	expect "^active$"
+}
+
+test "Samba: its settings are valid" {
+	command `testparm -s /etc/samba/smb.conf 2>&1 | grep -c '^\[shared\]'`
+	expect "^1$"
+}
+
+test "Samba: a person with a Samba password writes to the share" {
+	command `id nami-check >/dev/null 2>&1 || useradd -M nami-check; printf 'nami-check-123\nnami-check-123\n' | smbpasswd -c /etc/samba/smb.conf -s -a nami-check >/dev/null; echo 'kept by samba' > /tmp/samba-note.txt; for i in $(seq 30); do smbclient -s /etc/samba/smb.conf //127.0.0.1/shared -U nami-check%nami-check-123 -c 'put /tmp/samba-note.txt note.txt' >/dev/null 2>&1 && break; sleep 1; done; cat /srv/samba/shared/note.txt && stat -c %G /srv/samba/shared/note.txt`
+	expect "^users$"
+}
+
+test "Samba: no guests" {
+	command "smbclient -s /etc/samba/smb.conf //127.0.0.1/shared -N -c ls 2>&1"
+	expect "NT_STATUS_(ACCESS_DENIED|LOGON_FAILURE)"
+}

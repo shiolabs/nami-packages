@@ -1,0 +1,14 @@
+test "git: its settings are git's" {
+	command "git config --global --get init.defaultBranch; git config --global --get push.autoSetupRemote"
+	expect "^main$"
+}
+
+test "git: a new repository starts on main" {
+	command "rm -rf /tmp/git-check && git init -q /tmp/git-check && git -C /tmp/git-check symbolic-ref HEAD"
+	expect "^refs/heads/main$"
+}
+
+test "git: the global ignore file" {
+	command "rm -rf /tmp/git-check && git init -q /tmp/git-check && touch /tmp/git-check/x.swp && git -C /tmp/git-check check-ignore x.swp"
+	expect "^x.swp$"
+}

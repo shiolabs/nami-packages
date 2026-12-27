@@ -1,0 +1,14 @@
+test "Ollama: ollama.service runs" {
+	command "systemctl is-active ollama.service"
+	expect "^active$"
+}
+
+test "Ollama: its API answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done"
+	expect `"version":`
+}
+
+test "Ollama: the command talks to it" {
+	command "ollama list"
+	expect "^NAME"
+}

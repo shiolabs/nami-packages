@@ -1,0 +1,11 @@
+// The packages here that build a program, by name:
+// `nami install github:shiolabs/nami-packages#<name>`. Every package installs
+// by its folder: github:shiolabs/nami-packages/packages/<name>.
+project nami-packages {
+	provides {
+		bun "./packages/bun"
+		jujutsu "./packages/jujutsu"
+		lazygit "./packages/lazygit"
+		uv "./packages/uv"
+	}
+}

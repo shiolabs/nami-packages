@@ -1,0 +1,14 @@
+test "Audiobookshelf: audiobookshelf.service runs" {
+	command "systemctl is-active audiobookshelf.service"
+	expect "^active$"
+}
+
+test "Audiobookshelf: it answers" {
+	command "for i in $(seq 90); do curl -fsS http://127.0.0.1:13378/ping 2>/dev/null && break; sleep 1; done"
+	expect `"success": ?true`
+}
+
+test "Audiobookshelf: it waits for its first account" {
+	command "curl -fsS http://127.0.0.1:13378/status"
+	expect `"isInit": ?false`
+}

@@ -1,0 +1,9 @@
+test "Navidrome: navidrome.service runs" {
+	command "systemctl is-active navidrome.service"
+	expect "^active$"
+}
+
+test "Navidrome: it answers" {
+	command `for i in $(seq 180); do curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4533/app/ && break; sleep 1; done`
+	expect "^200$"
+}

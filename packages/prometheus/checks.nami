@@ -1,0 +1,14 @@
+test "Prometheus: prometheus.service runs" {
+	command "systemctl is-active prometheus.service"
+	expect "^active$"
+}
+
+test "Prometheus: it answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:9090/-/ready && break; sleep 1; done"
+	expect "Prometheus Server is Ready"
+}
+
+test "Prometheus: it scrapes itself" {
+	command `for i in $(seq 60); do curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=up%7Bjob%3D%22prometheus%22%7D' | grep '"value":\[[0-9.]*,"1"\]' && break; sleep 1; done`
+	expect `"job":"prometheus"`
+}

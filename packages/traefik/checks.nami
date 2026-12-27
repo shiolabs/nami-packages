@@ -1,0 +1,19 @@
+test "Traefik: traefik.service runs" {
+	command "systemctl is-active traefik.service"
+	expect "^active$"
+}
+
+test "Traefik: it answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:8099/ping 2>/dev/null && break; sleep 1; done"
+	expect "^OK"
+}
+
+test "Traefik: a route from a file in /etc/traefik/dynamic works" {
+	command "for i in $(seq 30); do curl -fsS -H 'Host: localhost' http://127.0.0.1/ 2>/dev/null && break; sleep 1; done"
+	expect "^OK"
+}
+
+test "Traefik: its API lists that route" {
+	command "curl -fsS http://127.0.0.1:8099/api/http/routers"
+	expect `"name": ?"welcome@file"`
+}

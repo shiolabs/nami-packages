@@ -1,0 +1,14 @@
+test "Seerr: seerr.service runs" {
+	command "systemctl is-active seerr.service"
+	expect "^active$"
+}
+
+test "Seerr: it answers" {
+	command "for i in $(seq 120); do curl -fsS http://127.0.0.1:5055/api/v1/status 2>/dev/null && break; sleep 1; done"
+	expect `"version":`
+}
+
+test "Seerr: it waits for its setup" {
+	command "curl -fsS http://127.0.0.1:5055/api/v1/settings/public"
+	expect `"initialized": ?false`
+}

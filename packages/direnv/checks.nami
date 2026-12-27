@@ -1,0 +1,9 @@
+test "direnv: hooked into bash" {
+	command `bash -ic 'echo "$PROMPT_COMMAND"' 2>/dev/null`
+	expect "_direnv_hook"
+}
+
+test "direnv: an allowed .envrc sets its variables" {
+	command "mkdir -p /tmp/direnv-check && echo 'export DIRENV_CHECK=works' > /tmp/direnv-check/.envrc && direnv allow /tmp/direnv-check && cd /tmp/direnv-check && direnv exec . sh -c 'echo $DIRENV_CHECK'"
+	expect "^works$"
+}

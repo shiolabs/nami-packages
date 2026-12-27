@@ -1,0 +1,9 @@
+test "uv: this version" {
+	command "uv --version"
+	expect `^uv 0\.13\.13`
+}
+
+test "uv: it runs a Python tool" {
+	command "uvx --version"
+	expect `^uvx 0\.13\.13`
+}

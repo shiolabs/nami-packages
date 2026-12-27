@@ -1,0 +1,14 @@
+test "starship: the prompt in bash" {
+	command `bash -ic 'echo "$PROMPT_COMMAND"' 2>/dev/null`
+	expect "starship"
+}
+
+test "starship: the prompt in zsh" {
+	command `zsh -ic 'echo "$PROMPT"' 2>/dev/null`
+	expect "starship"
+}
+
+test "starship: its settings are valid" {
+	command "STARSHIP_LOG=error starship prompt --status=1 2>&1 | grep -c '❯'"
+	expect "^1$"
+}

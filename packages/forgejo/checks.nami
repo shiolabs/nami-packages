@@ -1,0 +1,19 @@
+test "Forgejo: forgejo.service runs" {
+	command "systemctl is-active forgejo.service"
+	expect "^active$"
+}
+
+test "Forgejo: it answers" {
+	command "for i in $(seq 90); do curl -fsS http://127.0.0.1:3000/api/healthz && break; sleep 1; done"
+	expect `"status": ?"pass"`
+}
+
+test "Forgejo: its sign-up page" {
+	command `curl -fsS http://127.0.0.1:3000/user/sign_up | grep -c 'name="user_name"'`
+	expect "^1$"
+}
+
+test "Forgejo: its SSH server" {
+	command "for i in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/2222 && timeout 5 head -c 7 <&3) 2>/dev/null && break; sleep 1; done"
+	expect "^SSH-2.0"
+}

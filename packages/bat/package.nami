@@ -1,0 +1,17 @@
+// bat: cat with syntax highlighting, line numbers and git changes.
+//
+// Sets up (user.nami):
+//   MANPAGER: man pages are piped through `bat -l man` (MANROFFOPT=-c)
+//   ~/.config/bat/config: --style=numbers,changes,header, italic text
+package bat {
+	environment {
+		MANPAGER `sh -c 'sed -u -e "s/\x1B\[[0-9;]*m//g; s/.\x08//g" | bat -p -l man'`
+		MANROFFOPT "-c"
+	}
+	files {
+		~/.config/bat/config `
+			--style=numbers,changes,header
+			--italic-text=always
+			`
+	}
+}

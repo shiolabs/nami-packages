@@ -1,9 +1,0 @@
-# The packages here that build a program, also by name:
-# `nami install github:shiolabs/nami-packages#<name>` (the form nami
-# before 0.24.2 knows). Any package installs by its path in 0.24.2 and
-# later: github:shiolabs/nami-packages/packages/<name>.
-provides:
-  bun: ./packages/bun
-  jujutsu: ./packages/jujutsu
-  lazygit: ./packages/lazygit
-  uv: ./packages/uv

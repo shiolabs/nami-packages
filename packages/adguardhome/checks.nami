@@ -1,0 +1,19 @@
+test "AdGuard Home: adguardhome.service runs" {
+	command "systemctl is-active adguardhome.service"
+	expect "^active$"
+}
+
+test "AdGuard Home: its API answers" {
+	command "for i in $(seq 60); do curl -fsS http://127.0.0.1:3003/control/status 2>/dev/null && break; sleep 1; done"
+	expect `"running": ?true`
+}
+
+test "AdGuard Home: it answers a name" {
+	command "for i in $(seq 30); do dig +short +time=5 @127.0.0.1 -p 5354 example.com A | grep -E '^[0-9.]+$' && break; sleep 1; done"
+	expect `^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$`
+}
+
+test "AdGuard Home: it blocks an ad server" {
+	command "for i in $(seq 60); do dig +short +time=5 @127.0.0.1 -p 5354 doubleclick.net A | grep -x 0.0.0.0 && break; sleep 2; done"
+	expect `^0\.0\.0\.0$`
+}

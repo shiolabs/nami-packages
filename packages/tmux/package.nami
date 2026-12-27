@@ -1,0 +1,27 @@
+// tmux with sane defaults.
+//
+// Sets up (user.nami):
+//   ~/.config/tmux/tmux.conf: mouse on, windows and panes from 1,
+//     renumber-windows, history-limit 50000, escape-time 10 ms, focus-events,
+//     RGB, vi copy mode; prefix | and - split in the current folder,
+//     prefix c new window there, prefix r reloads the config
+package tmux {
+	files {
+		~/.config/tmux/tmux.conf `
+			set -g mouse on
+			set -g base-index 1
+			setw -g pane-base-index 1
+			set -g renumber-windows on
+			set -g history-limit 50000
+			set -sg escape-time 10
+			set -g focus-events on
+			set -as terminal-features ",*:RGB"
+			setw -g mode-keys vi
+
+			bind | split-window -h -c "#{pane_current_path}"
+			bind - split-window -v -c "#{pane_current_path}"
+			bind c new-window -c "#{pane_current_path}"
+			bind r source-file ~/.config/tmux/tmux.conf \; display "Settings read again"
+			`
+	}
+}

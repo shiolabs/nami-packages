@@ -1,0 +1,13 @@
+// eza: ls replacement with colours and git status.
+//
+// Sets up (user.nami):
+//   aliases in bash, zsh and fish: ls (folders first), ll (long, with git
+//   status), la (long, hidden files too), lt (tree, two levels)
+package eza {
+	aliases {
+		ls "eza --group-directories-first"
+		ll "eza -l --git --group-directories-first"
+		la "eza -la --git --group-directories-first"
+		lt "eza --tree --level=2"
+	}
+}

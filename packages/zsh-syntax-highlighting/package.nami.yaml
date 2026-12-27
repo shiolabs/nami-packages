@@ -1,7 +1,0 @@
-# zsh-syntax-highlighting: highlights the command line as you type
-# (known commands green, unknown red).
-#
-# Sets up (user.nami.yaml):
-#   zsh init: sources share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-shell:
-  zsh: source "$(nami_share zsh-syntax-highlighting/zsh-syntax-highlighting.zsh)"

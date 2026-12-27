@@ -1,0 +1,14 @@
+test "Caddy: its settings are valid" {
+	command "caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tail -1"
+	expect "Valid configuration"
+}
+
+test "Caddy: caddy.service runs" {
+	command "systemctl is-active caddy.service"
+	expect "^active$"
+}
+
+test "Caddy: it answers on localhost" {
+	command "for i in $(seq 30); do curl -fsS http://localhost/ && break; sleep 1; done"
+	expect "^Caddy is running"
+}

@@ -1,0 +1,19 @@
+test "Actual: actual-server.service runs" {
+	command "systemctl is-active actual-server.service"
+	expect "^active$"
+}
+
+test "Actual: it answers" {
+	command "for i in $(seq 180); do curl -fsS http://127.0.0.1:5006/health && break; sleep 1; done"
+	expect `"status": ?"UP"`
+}
+
+test "Actual: it waits for its password" {
+	command "curl -fsS http://127.0.0.1:5006/account/needs-bootstrap"
+	expect `"bootstrapped": ?false`
+}
+
+test "Actual: its web app" {
+	command "curl -fsS http://127.0.0.1:5006/ | grep -o '<title>[^<]*'"
+	expect "Actual"
+}

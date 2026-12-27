@@ -1,0 +1,11 @@
+// zoxide: cd that ranks folders by use (`z proj`, `zi` to pick from a list).
+//
+// Sets up (user.nami):
+//   shell init for bash, zsh and fish (z and zi)
+package zoxide {
+	shell {
+		bash `eval "$(zoxide init bash)"`
+		zsh `eval "$(zoxide init zsh)"`
+		fish "zoxide init fish | source"
+	}
+}

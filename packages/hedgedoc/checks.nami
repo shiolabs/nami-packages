@@ -1,0 +1,15 @@
+test "HedgeDoc: hedgedoc.service runs" {
+	command "systemctl is-active hedgedoc.service"
+	expect "^active$"
+}
+
+test "HedgeDoc: it answers" {
+	command "for i in $(seq 90); do curl -fsS http://127.0.0.1:3300/status 2>/dev/null && break; sleep 1; done"
+	expect `"onlineNotes": ?0`
+}
+
+// (Its pages answer 503 for a few seconds after /status does.)
+test "HedgeDoc: an account can register and log in" {
+	command `j=/tmp/hd.cookies; for i in $(seq 60); do rm -f $j; curl -sS -c $j -b $j -o /dev/null --data-urlencode email=ada@example.org --data-urlencode password=nami-check-123 http://127.0.0.1:3300/register; curl -sS -c $j -b $j -o /dev/null --data-urlencode email=ada@example.org --data-urlencode password=nami-check-123 http://127.0.0.1:3300/login; curl -fsS -b $j http://127.0.0.1:3300/me 2>/dev/null | grep '"status": *"ok"' && break; sleep 1; done`
+	expect `"status": ?"ok"`
+}

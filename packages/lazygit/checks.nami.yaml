@@ -1,3 +1,0 @@
-"lazygit: this version":
-  run: lazygit --version
-  expect: "version=0\\.67\\.0"

@@ -1,0 +1,12 @@
+// lazygit 0.67.0: text interface for git, built from source.
+//
+// A Go module: go.sum pins its dependencies, nami.lock the source's sha256.
+//
+// Installs: bin/lazygit. Sets up nothing else.
+// To update: change version, the source's address and main.version in
+// go-flags, and delete nami.lock.
+package lazygit {
+	version 0.67.0
+	source https://github.com/jesseduffield/lazygit/archive/refs/tags/v0.67.0.tar.gz
+	go-flags ["-ldflags=-X=main.version=0.67.0"]  // what `lazygit --version` says
+}

@@ -1,0 +1,14 @@
+test "Prowlarr: prowlarr.service runs" {
+	command "systemctl is-active prowlarr.service"
+	expect "^active$"
+}
+
+test "Prowlarr: it answers" {
+	command "for i in $(seq 120); do curl -fsS http://127.0.0.1:9696/ping 2>/dev/null && break; sleep 1; done"
+	expect `"status": ?"OK"`
+}
+
+test "Prowlarr: its API answers with the key it made" {
+	command `key=$(grep -o '<ApiKey>[^<]*' /var/lib/prowlarr/config.xml | cut -d'>' -f2); curl -fsS -H "X-Api-Key: $key" http://127.0.0.1:9696/api/v1/system/status`
+	expect `"appName": ?"Prowlarr"`
+}

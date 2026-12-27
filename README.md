@@ -3,17 +3,22 @@
 Packages for [nami](https://namios.dev): a program, the setup it needs, and checks that CI runs on every change.
 
 ```sh
-nami install github:shiolabs/nami-packages/packages/caddy
+sudo nami install github:shiolabs/nami-packages/packages/caddy
 ```
 
-This adds one line to your file, pinned to the commit you installed:
+This adds the package to your file. nami.lock pins the commit you installed.
 
-```yaml
-packages:
-  - github:shiolabs/nami-packages/packages/caddy
+```hcl
+from github.com/shiolabs/nami-packages import caddy
+
+system laptop {
+  packages {
+    caddy
+  }
+}
 ```
 
-Services go in `/etc/nami/system.nami.yaml` (`sudo nami install …`). Everything else goes in your `user.nami.yaml`.
+Services go in `/etc/nami/system.nami` (`sudo nami install …`). Everything else goes in your `user.nami`.
 
 | Package | What it is | Sets up | Runs on |
 |---|---|---|---|
@@ -93,7 +98,7 @@ Services go in `/etc/nami/system.nami.yaml` (`sudo nami install …`). Everythin
 
 ### Stacks
 
-One line in system.nami.yaml for several services that work together. A stack runs its own copies of its parts' services: list the stack, not its parts beside it. The service packages above each add a file to /etc/homelab/services.d, so with homelab installed they get a name, a dashboard tile, a status check and backups.
+One package in system.nami for several services that work together. A stack runs its own copies of its parts' services: list the stack, not its parts beside it. The service packages above each add a file to /etc/homelab/services.d, so with homelab installed they get a name, a dashboard tile, a status check and backups.
 
 | Package | What it is | Sets up | Runs on |
 |---|---|---|---|
@@ -105,6 +110,6 @@ One line in system.nami.yaml for several services that work together. A stack ru
 
 To change one, run `nami package fork github:shiolabs/nami-packages/packages/<name>`. It copies the package into your `packages/` folder.
 
-To add one, open a pull request with a folder in `packages/` that holds a `package.nami.yaml` and a `checks.nami.yaml`.
+To add one, open a pull request with a folder in `packages/` that holds a `package.nami` and a `checks.nami`.
 
 MIT licence: see [LICENSE](LICENSE).
