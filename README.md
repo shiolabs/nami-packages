@@ -110,7 +110,11 @@ One package in system.nami for several services that work together. A stack runs
 
 ### Plugins for namiOS
 
-Widgets, bar items and pages in Settings, for namiOS 0.49 or later. [namios.dev/plugins](https://namios.dev/plugins) shows a picture of each, and the hosts, commands and files it accesses. They install in your `user.nami`:
+<a href="https://namios.dev/plugins"><img src=".github/plugins.webp" alt="Six widgets on namiOS's desktop: moon phase, rain, Pomodoro, electricity price, a habit and the sunset"></a>
+
+**[All plugins on namios.dev](https://namios.dev/plugins)**, with the hosts, commands and files each accesses.
+
+Widgets, bar items and pages in Settings, for namiOS 0.49 or later. They install in your `user.nami`:
 
 ```sh
 nami install --user github:shiolabs/nami-packages/packages/rain
