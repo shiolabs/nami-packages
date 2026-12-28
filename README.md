@@ -108,6 +108,48 @@ One package in system.nami for several services that work together. A stack runs
 
 `+ name` is another package it installs. Each package file says in its comments what it sets up and how to change it.
 
+### Plugins for namiOS
+
+Widgets, bar items and pages in Settings, for namiOS 0.49 or later. [namios.dev/plugins](https://namios.dev/plugins) shows a picture of each, and the hosts, commands and files it accesses. They install in your `user.nami`:
+
+```sh
+nami install --user github:shiolabs/nami-packages/packages/rain
+```
+
+| Plugin | What it shows |
+|---|---|
+| [air-quality](packages/air-quality) | The European air quality index at one place |
+| [aurora](packages/aurora) | The planetary Kp index, for the chance of northern lights |
+| [birthdays](packages/birthdays) | The next birthdays, from a list kept on this computer |
+| [break-reminder](packages/break-reminder) | A notification when it is time for a break from the screen |
+| [currency](packages/currency) | An amount in another currency, at the day's reference rate from Frankfurter |
+| [days-left](packages/days-left) | The days left until a date |
+| [disk-usage](packages/disk-usage) | The largest folders in a folder |
+| [earthquakes](packages/earthquakes) | Earthquakes of magnitude 4.5 or more in the last day |
+| [electricity-price](packages/electricity-price) | Today's day-ahead electricity price in one bidding zone, from Energy-Charts |
+| [flathub-installs](packages/flathub-installs) | Installs of an app on Flathub |
+| [github-actions](packages/github-actions) | The newest workflow runs of a public GitHub repository |
+| [github-releases](packages/github-releases) | The newest release of a public GitHub repository |
+| [github-status](packages/github-status) | Whether GitHub's services work |
+| [habit](packages/habit) | One daily habit: today, the days in a row and the last week |
+| [hacker-news](packages/hacker-news) | The front page of Hacker News |
+| [moon-phase](packages/moon-phase) | The moon's phase and the next full moon |
+| [npm-downloads](packages/npm-downloads) | Daily downloads of an npm package |
+| [pomodoro](packages/pomodoro) | 25 minutes of work, then a break |
+| [public-holidays](packages/public-holidays) | The next public holidays in one country |
+| [pull-requests](packages/pull-requests) | Open pull requests in a public GitHub repository |
+| [rain](packages/rain) | Chance and amount of rain in the next 24 hours |
+| [reading](packages/reading) | The page you are on in a book |
+| [rocket-launches](packages/rocket-launches) | The next orbital launches |
+| [sea-conditions](packages/sea-conditions) | Waves and water temperature at one place |
+| [sunrise-sunset](packages/sunrise-sunset) | Sunrise, sunset and the length of the day at one place |
+| [time-tracking](packages/time-tracking) | Hours on each project, kept on this computer |
+| [uncommitted-changes](packages/uncommitted-changes) | Git repositories in a folder with changes that are not committed |
+| [unit-converter](packages/unit-converter) | Length, weight, volume and temperature in other units |
+| [week-number](packages/week-number) | The ISO week number, and how much of the year has passed |
+
+### Your own
+
 To change one, run `nami package fork github:shiolabs/nami-packages/packages/<name>`. It copies the package into your `packages/` folder.
 
 To add one, open a pull request with a folder in `packages/` that holds a `package.nami` and a `checks.nami`.
