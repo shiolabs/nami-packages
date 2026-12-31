@@ -9,6 +9,12 @@ set -u
 cd "$(dirname "$0")/.."
 name=$1 skip=${2:-}
 kind=$(sh ci/kind.sh "$name")
+# GitHub's runners have a proxy of their own on port 443, so there a package's web server on it
+# can't start: the checks that ask for it are left out, and the rest run.
+if [ -z "$skip" ] && grep -q ':443:' "packages/$name/checks.nami" 2>/dev/null && command -v ss >/dev/null && ss -Hltn 'sport = :443' | grep -q .; then
+  skip='caddy|:443:|:80:'
+  echo "port 443 is taken on this computer: not checked: $skip"
+fi
 echo "== $name ($kind)"
 export PATH="$HOME/.local/state/nami/profile/bin:/nix/var/nami/profiles/default/bin:/nami/bin:$PATH"
 if [ "$kind" = system ]; then
