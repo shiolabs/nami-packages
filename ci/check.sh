@@ -16,20 +16,32 @@ if [ -z "$skip" ] && grep -q ':443:' "packages/$name/checks.nami" 2>/dev/null &&
   echo "port 443 is taken on this computer: not checked: $skip"
 fi
 echo "== $name ($kind)"
+# apply, passing when the catalog has no build of the package for this kind of computer: there's
+# nothing to test then.
+applied() {
+  local log; log=$(mktemp)
+  "$@" 2>&1 | tee "$log"
+  [ "${PIPESTATUS[0]}" = 0 ] && return 0
+  if grep -qE "^error: $name isn't ready-built for .*: cache\.nixos\.org has no [a-z0-9_]+-linux build" "$log"; then
+    echo "not checked: no build of $name for $(uname -m)"
+    exit 0
+  fi
+  exit 1
+}
 export PATH="$HOME/.local/state/nami/profile/bin:/nix/var/nami/profiles/default/bin:/nami/bin:$PATH"
 if [ "$kind" = system ]; then
   sudo mkdir -p /etc/nami/packages
   sudo rm -rf "/etc/nami/packages/$name"
   sudo cp -r "packages/$name" /etc/nami/packages/
   printf 'from ./packages import %s\n\nsystem {\n\tpackages {\n\t\t%s\n\t}\n}\n' "$name" "$name" | sudo tee /etc/nami/system.nami >/dev/null
-  sudo env NAMI_TEST=1 "$(command -v nami)" apply || exit 1
+  applied sudo env NAMI_TEST=1 "$(command -v nami)" apply
   as() { sudo env PATH="$PATH" timeout 900 bash -c "$1"; }
 else
   me=$(mktemp -d)
   mkdir -p "$me/packages"
   cp -r "packages/$name" "$me/packages/"
   printf 'from ./packages import %s\n\nuser %s {\n\tpackages {\n\t\t%s\n\t}\n}\n' "$name" "$(id -un)" "$name" > "$me/user.nami"
-  nami apply "$me/user.nami" || exit 1
+  applied nami apply "$me/user.nami"
   as() { (cd ~ && timeout 900 bash -c "$1"); }
 fi
 fails=0
