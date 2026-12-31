@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: list
         run: |
-          all=$(for n in $(ls packages); do [ -e packages/$n/plugin ] || [ -e packages/$n/component ] || echo $n; done | jq -R . | jq -sc .)
+          all=$(for n in $(ls packages); do [ -e packages/$n/plugin ] || [ -e packages/$n/component ] || [ "$(sh ci/kind.sh $n)" = desktop ] || echo $n; done | jq -R . | jq -sc .)
           mac=$(for n in $(ls packages); do [ ! -e packages/$n/plugin ] && [ ! -e packages/$n/component ] && [ "$(sh ci/kind.sh $n)" = user ] && ! grep -q '^[[:blank:]]services {' packages/$n/package.nami && echo $n; done | jq -R . | jq -sc .)
           echo "all=$all" >> "$GITHUB_OUTPUT"
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
@@ -63,6 +63,17 @@ jobs:
         run: curl -fsSL https://namios.dev/install | sh
       - name: Apply the components
         run: ci/plugins.sh
+  # Packages for a role of namiOS's desktop: a system.nami with each one has no problems. (They
+  # run on namiOS, whose own tests start them.)
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nami
+        run: curl -fsSL https://namios.dev/install | sh
+      - name: Check each one in a system.nami
+        run: ci/desktop.sh
   mac:
     needs: list
     strategy:

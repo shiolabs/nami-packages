@@ -108,6 +108,25 @@ One package in system.nami for several services that work together. A stack runs
 
 `+ name` is another package it installs. Each package file says in its comments what it sets up and how to change it.
 
+### Shells for namiOS
+
+Another package's bar, launcher and lock screen on namiOS's niri, for nami 0.53 or later. In `/etc/nami/system.nami`:
+
+```hcl
+from nami import namios-desktop
+from github.com/shiolabs/nami-packages import dux
+
+system {
+  desktop namios-desktop {
+    shell dux
+  }
+}
+```
+
+| Package | What it is | Replaces |
+|---|---|---|
+| [dux](packages/dux) | Dux Shell | The bar, launcher, notifications and lock screen |
+
 ### Components for namiOS
 
 Parts of the desktop and widgets, for nami 0.52 or later. **[All components on namios.dev](https://namios.dev/components)**, with the hosts, commands and files each accesses.
