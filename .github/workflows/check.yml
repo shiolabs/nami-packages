@@ -3,7 +3,7 @@
 # says, and its checks.nami must pass.
 #   Linux (Ubuntu 24.04, x86_64 and ARM): every package. Services run under
 #   the runner's systemd.
-#   The plugins for namiOS: together, in one job.
+#   The components for namiOS: together, in one job.
 #   Mac: the packages that set up a catalog program for you (user), without
 #   a service. nami doesn't build packages on a Mac, and runs services with
 #   systemd alone so far, so the others are Linux's.
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/checkout@v4
       - id: list
         run: |
-          all=$(for n in $(ls packages); do [ -e packages/$n/plugin/plugin.nami ] || echo $n; done | jq -R . | jq -sc .)
-          mac=$(for n in $(ls packages); do [ ! -e packages/$n/plugin/plugin.nami ] && [ "$(sh ci/kind.sh $n)" = user ] && ! grep -q '^[[:blank:]]services {' packages/$n/package.nami && echo $n; done | jq -R . | jq -sc .)
+          all=$(for n in $(ls packages); do [ -e packages/$n/plugin ] || [ -e packages/$n/component ] || echo $n; done | jq -R . | jq -sc .)
+          mac=$(for n in $(ls packages); do [ ! -e packages/$n/plugin ] && [ ! -e packages/$n/component ] && [ "$(sh ci/kind.sh $n)" = user ] && ! grep -q '^[[:blank:]]services {' packages/$n/package.nami && echo $n; done | jq -R . | jq -sc .)
           echo "all=$all" >> "$GITHUB_OUTPUT"
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
   linux:
@@ -52,16 +52,16 @@ jobs:
           echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
       - name: Apply ${{ matrix.package }} and run its checks
         run: ci/check.sh ${{ matrix.package }}
-  # Plugins for namiOS: all in one user.nami, each one's files in place. (namios.dev's list
+  # Components for namiOS: all in one user.nami, each one's files in place. (namios.dev's list
   # reads and draws each one too.)
-  plugins:
+  components:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install nami
         run: curl -fsSL https://namios.dev/install | sh
-      - name: Apply the plugins
+      - name: Apply the components
         run: ci/plugins.sh
   mac:
     needs: list

@@ -1,0 +1,8 @@
+// All apps in a drawer that comes up from the bottom edge. Needs nami 0.52.
+package app-drawer {
+	files {
+		~/.local/share/nami/components/app-drawer {
+			source ./component
+		}
+	}
+}

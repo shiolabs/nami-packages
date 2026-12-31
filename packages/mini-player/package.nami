@@ -1,0 +1,8 @@
+// What plays, as a small cover that opens under the pointer. Needs nami 0.52.
+package mini-player {
+	files {
+		~/.local/share/nami/components/mini-player {
+			source ./component
+		}
+	}
+}

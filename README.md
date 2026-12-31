@@ -108,19 +108,37 @@ One package in system.nami for several services that work together. A stack runs
 
 `+ name` is another package it installs. Each package file says in its comments what it sets up and how to change it.
 
-### Plugins for namiOS
+### Components for namiOS
 
-<a href="https://namios.dev/plugins"><img src=".github/plugins.webp" alt="Six widgets on namiOS's desktop: moon phase, rain, Pomodoro, electricity price, a habit and the sunset"></a>
+Parts of the desktop and widgets, for nami 0.52 or later. **[All components on namios.dev](https://namios.dev/components)**, with the hosts, commands and files each accesses.
 
-**[All plugins on namios.dev](https://namios.dev/plugins)**, with the hosts, commands and files each accesses.
+```sh
+nami install --user github:shiolabs/nami-packages/packages/quiet-lock
+```
 
-Widgets, bar items and pages in Settings, for namiOS 0.49 or later. They install in your `user.nami`:
+| Component | What it is |
+|---|---|
+| [app-drawer](packages/app-drawer) | All apps in a drawer that comes up from the bottom edge |
+| [big-clock](packages/big-clock) | The time in very large figures on the desktop, under the windows |
+| [edge-controls](packages/edge-controls) | Sound, brightness and switches, at the right edge |
+| [filmstrip](packages/filmstrip) | Live previews of the open windows, at the left edge |
+| [mini-player](packages/mini-player) | What plays, as a small cover that opens under the pointer |
+| [pulse](packages/pulse) | The processor and the memory of the last minute, as lines on the desktop |
+| [quiet-lock](packages/quiet-lock) | A lock screen: the time in large figures at the left, with what plays and the notifications under it |
+| [sorted-dock](packages/sorted-dock) | A Dock in your order: drag an icon to its place |
+| [spaces](packages/spaces) | A map of the workspaces at the top edge, with their windows live. Drag a window to another one |
+
+### Widgets, bar items and Settings pages
+
+<a href="https://namios.dev/components"><img src=".github/plugins.webp" alt="Six widgets on namiOS's desktop: moon phase, rain, Pomodoro, electricity price, a habit and the sunset"></a>
+
+For nami 0.49 or later. They install in your `user.nami`:
 
 ```sh
 nami install --user github:shiolabs/nami-packages/packages/rain
 ```
 
-| Plugin | What it shows |
+| Component | What it shows |
 |---|---|
 | [air-quality](packages/air-quality) | The European air quality index at one place |
 | [aurora](packages/aurora) | The planetary Kp index, for the chance of northern lights |
