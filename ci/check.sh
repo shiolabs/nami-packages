@@ -15,6 +15,12 @@ if [ -z "$skip" ] && grep -q ':443:' "packages/$name/checks.nami" 2>/dev/null &&
   skip='caddy|:443:|:80:'
   echo "port 443 is taken on this computer: not checked: $skip"
 fi
+# Traefik doesn't start at all without its HTTPS port: it gets another one, and every check runs.
+https=
+if [ "$name" = traefik ] && command -v ss >/dev/null && ss -Hltn 'sport = :443' | grep -q .; then
+  https=8443
+  echo "port 443 is taken on this computer: HTTPS on $https"
+fi
 echo "== $name ($kind)"
 # apply, passing when the catalog has no build of the package for this kind of computer: there's
 # nothing to test then.
@@ -33,6 +39,7 @@ if [ "$kind" = system ]; then
   sudo mkdir -p /etc/nami/packages
   sudo rm -rf "/etc/nami/packages/$name"
   sudo cp -r "packages/$name" /etc/nami/packages/
+  [ -z "$https" ] || sudo sed -i "s/address \":443\"/address \":$https\"/" "/etc/nami/packages/$name/package.nami"
   printf 'from ./packages import %s\n\nsystem {\n\tpackages {\n\t\t%s\n\t}\n}\n' "$name" "$name" | sudo tee /etc/nami/system.nami >/dev/null
   applied sudo env NAMI_TEST=1 "$(command -v nami)" apply
   as() { sudo env PATH="$PATH" timeout 900 bash -c "$1"; }
