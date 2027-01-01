@@ -1,0 +1,8 @@
+// Cream, brown and orange, in geometric letters.
+package cassette {
+	files {
+		~/.local/share/nami/designs/cassette.nami {
+			source ./design.nami
+		}
+	}
+}

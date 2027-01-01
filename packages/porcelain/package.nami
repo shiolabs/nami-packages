@@ -1,0 +1,8 @@
+// White and cobalt blue: fine lines, serif titles, no shadow.
+package porcelain {
+	files {
+		~/.local/share/nami/designs/porcelain.nami {
+			source ./design.nami
+		}
+	}
+}

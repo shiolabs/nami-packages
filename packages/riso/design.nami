@@ -1,0 +1,40 @@
+// Two inks on paper, pink and blue: thick outlines and hard shadows.
+design "Riso" {
+	surface solid
+	line strong
+	shadow hard
+	corners 0
+	font "Work Sans"
+	headings "Bricolage Grotesque"
+	buttons outlined
+	switches square
+	sliders bar
+	fields boxed
+	lists separate
+	spacing normal
+	motion springy
+	colors {
+		light {
+			panel "#fffdf8"
+			ground "#ffd3dc"
+			soft "#ffe6ea"
+			line "#1d2f8f"
+			text "#1d2f8f"
+			muted "#43509c"
+			fill "#1d2f8f"
+			on-text "#fffdf8"
+			switch "#e0325c"
+		}
+		dark {
+			panel "#1b2145"
+			ground "#12162f"
+			soft "#2a3163"
+			line "#ffb3c4"
+			text "#ffeef1"
+			muted "#cfc3dd"
+			fill "#ff8fa8"
+			on-text "#1b1030"
+			switch "#f2557a"
+		}
+	}
+}

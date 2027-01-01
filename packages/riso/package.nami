@@ -1,0 +1,8 @@
+// Two inks on paper, pink and blue: thick outlines and hard shadows.
+package riso {
+	files {
+		~/.local/share/nami/designs/riso.nami {
+			source ./design.nami
+		}
+	}
+}

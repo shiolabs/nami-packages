@@ -1,0 +1,40 @@
+// White and cobalt blue: fine lines, serif titles, no shadow.
+design "Porcelain" {
+	surface solid
+	line fine
+	shadow none
+	corners 1.2
+	font "Figtree"
+	headings "Source Serif 4"
+	buttons outlined
+	switches compact
+	sliders thin
+	fields line
+	lists grouped
+	spacing roomy
+	motion calm
+	colors {
+		light {
+			panel "#ffffff"
+			ground "#eef2f9"
+			soft "#e1e8f5"
+			line "#c3d0e8"
+			text "#14244d"
+			muted "#51608a"
+			fill "#1f46b0"
+			on-text "#ffffff"
+			switch "#1f46b0"
+		}
+		dark {
+			panel "#17213b"
+			ground "#0f172c"
+			soft "#243154"
+			line "#3a4a75"
+			text "#eef2fc"
+			muted "#a9b6d8"
+			fill "#8fb0ff"
+			on-text "#0d1a3e"
+			switch "#6b92f5"
+		}
+	}
+}

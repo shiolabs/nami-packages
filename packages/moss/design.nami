@@ -1,0 +1,39 @@
+// Deep green, very round, with tinted buttons and soft shadows.
+design "Moss" {
+	surface solid
+	line none
+	shadow soft
+	corners 1.7
+	font "Hanken Grotesk"
+	buttons tonal
+	switches wide
+	sliders thick
+	fields filled
+	lists separate
+	spacing roomy
+	motion calm
+	colors {
+		light {
+			panel "#f8faf3"
+			ground "#e6ecdc"
+			soft "#dbe4cd"
+			line "#c4d0b2"
+			text "#1f2b1a"
+			muted "#4f5f46"
+			fill "#35602f"
+			on-text "#ffffff"
+			switch "#4a8042"
+		}
+		dark {
+			panel "#202a1d"
+			ground "#161d14"
+			soft "#2e3b2a"
+			line "#42523c"
+			text "#ebf2e4"
+			muted "#b0c0a6"
+			fill "#a5d18f"
+			on-text "#14240f"
+			switch "#5f9a52"
+		}
+	}
+}

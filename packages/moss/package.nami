@@ -1,0 +1,8 @@
+// Deep green, very round, with tinted buttons and soft shadows.
+package moss {
+	files {
+		~/.local/share/nami/designs/moss.nami {
+			source ./design.nami
+		}
+	}
+}

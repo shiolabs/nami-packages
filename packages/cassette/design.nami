@@ -1,0 +1,40 @@
+// Cream, brown and orange, in geometric letters.
+design "Cassette" {
+	surface solid
+	line fine
+	shadow deep
+	corners 0.6
+	font "Jost"
+	headings "Jost"
+	buttons soft
+	switches outlined
+	sliders thick
+	fields filled
+	lists grouped
+	spacing normal
+	motion springy
+	colors {
+		light {
+			panel "#fff6e3"
+			ground "#f0dcb6"
+			soft "#f7e7c8"
+			line "#d9bd8c"
+			text "#3a2013"
+			muted "#6e4c34"
+			fill "#a33f12"
+			on-text "#ffffff"
+			switch "#c9551c"
+		}
+		dark {
+			panel "#33221a"
+			ground "#251711"
+			soft "#463026"
+			line "#614636"
+			text "#fbebd0"
+			muted "#d2b595"
+			fill "#ff9d5c"
+			on-text "#331402"
+			switch "#db6a2c"
+		}
+	}
+}
