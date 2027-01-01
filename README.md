@@ -31,7 +31,7 @@ Services go in `/etc/nami/system.nami` (`sudo nami install …`). Everything els
 | [bat](packages/bat) | cat with syntax highlighting | `MANPAGER`, `MANROFFOPT` · `~/.config/bat/config` | Linux, Mac |
 | [bazarr](packages/bazarr) | Subtitles for Sonarr and Radarr | `bazarr.service` (system) | Linux |
 | [blocky](packages/blocky) | DNS server that blocks ads and trackers | `blocky.service` (system) · `/etc/blocky/config.yml` | Linux |
-| [bun](packages/bun) | JavaScript runtime, 1.4.5 from its release | — | Linux |
+| [bun](packages/bun) | JavaScript runtime, 1.5.0 from its release | — | Linux |
 | [caddy](packages/caddy) | Web server with automatic HTTPS | `caddy.service` (system) · `/etc/caddy/Caddyfile` · `/etc/caddy/sites/` | Linux |
 | [calibre-web](packages/calibre-web) | Web page for a Calibre library | `calibre-web.service` (system) | Linux |
 | [changedetection-io](packages/changedetection-io) | Watches web pages for changes | `changedetection-io.service` (system) | Linux |
@@ -56,7 +56,7 @@ Services go in `/etc/nami/system.nami` (`sudo nami install …`). Everything els
 | [jujutsu](packages/jujutsu) | jj version control, 0.48.0 from its release | — | Linux |
 | [kavita](packages/kavita) | Reading server for books, comics and manga | `kavita.service` (system) | Linux |
 | [komga](packages/komga) | Comics and manga server | `komga.service` (system) | Linux |
-| [lazygit](packages/lazygit) | Terminal UI for git, 0.67.0 built from source | — | Linux |
+| [lazygit](packages/lazygit) | Terminal UI for git, 0.69.0 built from source | — | Linux |
 | [lidarr](packages/lidarr) | Finds, downloads and sorts music | `lidarr.service` (system) | Linux |
 | [lldap](packages/lldap) | Small LDAP server for accounts and groups | `lldap.service` (system) | Linux |
 | [mealie](packages/mealie) | Recipes and meal plans | `mealie.service` (system) | Linux |
@@ -88,7 +88,7 @@ Services go in `/etc/nami/system.nami` (`sudo nami install …`). Everything els
 | [transmission](packages/transmission) | BitTorrent client with a web page | `transmission.service` (system) · `+ transmission_4` | Linux |
 | [unbound](packages/unbound) | Validating, caching DNS resolver | `unbound.service` (system) · `/etc/unbound/unbound.conf` | Linux |
 | [uptime-kuma](packages/uptime-kuma) | Uptime monitor | `uptime-kuma.service` (system) | Linux |
-| [uv](packages/uv) | Python package manager, 0.13.13 from its release | — | Linux |
+| [uv](packages/uv) | Python package manager, 0.14.0 from its release | — | Linux |
 | [vaultwarden](packages/vaultwarden) | Bitwarden-compatible server | `vaultwarden.service` (system) · `+ vaultwarden-webvault` | Linux |
 | [vikunja](packages/vikunja) | To-do lists and kanban boards | `vikunja.service` (system) | Linux |
 | [yazi](packages/yazi) | Terminal file manager | shell function `y` · `~/.config/yazi/yazi.toml` | Linux, Mac |
