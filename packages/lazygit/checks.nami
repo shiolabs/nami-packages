@@ -1,4 +1,4 @@
 test "lazygit: this version" {
 	command "lazygit --version"
-	expect `version=0\.67\.0`
+	expect `version=0\.69\.0`
 }
