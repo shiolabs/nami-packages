@@ -1,6 +1,6 @@
 #!/bin/bash
 # The components for namiOS (component.nami, or plugin.nami for nami before 0.52), all in one user.nami on a computer with nami: applied, and each one's
-# files where namiOS looks for them. The designs (design.nami) too. usage: ci/plugins.sh
+# files where namiOS looks for them. The styles (design.nami) too. usage: ci/plugins.sh
 set -eu
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/state/nami/profile/bin:/nix/var/nami/profiles/default/bin:/nami/bin:$PATH"

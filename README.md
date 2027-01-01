@@ -147,23 +147,6 @@ nami install --user github:shiolabs/nami-packages/packages/quiet-lock
 | [sorted-dock](packages/sorted-dock) | A Dock in your order: drag an icon to its place |
 | [spaces](packages/spaces) | A map of the workspaces at the top edge, with their windows live. Drag a window to another one |
 
-### Designs for namiOS
-
-A design sets the surfaces, lines, corners, fonts, controls and colors of the whole desktop, light and dark. For nami 0.52 or later.
-
-```sh
-nami install --user github:shiolabs/nami-packages/packages/porcelain
-```
-
-Then pick it in Settings.
-
-| Design | What it is |
-|---|---|
-| [cassette](packages/cassette) | Cream, brown and orange, in geometric letters |
-| [moss](packages/moss) | Deep green, very round, with tinted buttons and soft shadows |
-| [porcelain](packages/porcelain) | White and cobalt blue: fine lines, serif titles, no shadow |
-| [riso](packages/riso) | Two inks on paper, pink and blue: thick outlines and hard shadows |
-
 ### Widgets, bar items and Settings pages
 
 <a href="https://namios.dev/components"><img src=".github/plugins.webp" alt="Six widgets on namiOS's desktop: moon phase, rain, Pomodoro, electricity price, a habit and the sunset"></a>
@@ -205,6 +188,23 @@ nami install --user github:shiolabs/nami-packages/packages/rain
 | [uncommitted-changes](packages/uncommitted-changes) | Git repositories in a folder with changes that are not committed |
 | [unit-converter](packages/unit-converter) | Length, weight, volume and temperature in other units |
 | [week-number](packages/week-number) | The ISO week number, and how much of the year has passed |
+
+### Styles for namiOS
+
+A style sets the surfaces, lines, corners, fonts, controls and colors of the whole desktop, light and dark. For nami 0.52 or later. **[All styles on namios.dev](https://namios.dev/styles)**.
+
+```sh
+nami install --user github:shiolabs/nami-packages/packages/porcelain
+```
+
+Then pick it in Settings.
+
+| Style | What it is |
+|---|---|
+| [cassette](packages/cassette) | Cream, brown and orange, in geometric letters |
+| [moss](packages/moss) | Deep green, very round, with tinted buttons and soft shadows |
+| [porcelain](packages/porcelain) | White and cobalt blue: fine lines, serif titles, no shadow |
+| [riso](packages/riso) | Two inks on paper, pink and blue: thick outlines and hard shadows |
 
 ### Your own
 

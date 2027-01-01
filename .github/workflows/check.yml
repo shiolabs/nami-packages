@@ -3,7 +3,7 @@
 # says, and its checks.nami must pass.
 #   Linux (Ubuntu 24.04, x86_64 and ARM): every package. Services run under
 #   the runner's systemd.
-#   The components and designs for namiOS: together, in one job.
+#   The components and styles for namiOS: together, in one job.
 #   Mac: the packages that set up a catalog program for you (user), without
 #   a service. nami doesn't build packages on a Mac, and runs services with
 #   systemd alone so far, so the others are Linux's.
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install nami
         run: curl -fsSL https://namios.dev/install | sh
-      - name: Apply the components and designs
+      - name: Apply the components and styles
         run: ci/plugins.sh
   # Packages for a role of namiOS's desktop: a system.nami with each one has no problems. (They
   # run on namiOS, whose own tests start them.)
